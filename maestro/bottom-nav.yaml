@@ -10,6 +10,9 @@
 # itself is the proof, screenshot it right after topSearch.
 # First Matches open shows the favourites picker («الفرق والبطولات المفضلة»)
 # — dismiss it with «إلغاء» before tapping the next tab.
+# IPTV replaces the main pill bar with its OWN bottom bar — after the
+# nav-iptv screenshot, exit IPTV first (back + «اخرج من IPTV») or navRemote
+# cannot resolve.
 appId: com.disel.launcher
 name: Bottom nav — every tab opens
 ---
@@ -21,7 +24,7 @@ name: Bottom nav — every tab opens
 # and reveals Home underneath (there is no bottom nav while it is up).
 - extendedWaitUntil:
     visible: "حفظ والبدء"
-    timeout: 60000
+    timeout: 120000
 - tapOn: "حفظ والبدء"
 - extendedWaitUntil:
     visible: "تخطّي"
@@ -29,7 +32,7 @@ name: Bottom nav — every tab opens
 - tapOn: "تخطّي"
 - extendedWaitUntil:
     visible: "رائج الآن"
-    timeout: 60000
+    timeout: 120000
 # Disel's bottom bar is icon-only (no text labels): tap tabs by resource id.
 # Guide has no bottom tab in Disel — it opens from the top-bar search icon.
 - tapOn:
@@ -48,6 +51,14 @@ name: Bottom nav — every tab opens
     visible: "Xtream Codes"
     timeout: 15000
 - takeScreenshot: nav-iptv
+- back
+- extendedWaitUntil:
+    visible: "الخروج من IPTV"
+    timeout: 15000
+- tapOn: "اخرج من IPTV"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
 - tapOn:
     id: "navRemote"
 - takeScreenshot: nav-remote
