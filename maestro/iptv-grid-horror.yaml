@@ -11,8 +11,11 @@
 # (btnIptvSearchTop) opens it — tap the icon first.
 # «كل الأفلام» sits below the fold; wait for the loaded marker
 # («أضيف حديثًا — أفلام») instead of waiting for it on screen.
-# The drawer holds 174 film folders — «رعب Horror» sits below the fold,
-# scroll until it is visible before tapping it.
+# Do NOT scroll the drawer to find «رعب Horror»: the drawer search field
+# auto-focuses on open, so the soft keyboard covers the bottom half of the
+# screen and scrollUntilVisible never reaches the row (run 48097306374).
+# Instead filter with the drawer search box — the filtered list has one row
+# at the top, above the keyboard — then hide the keyboard.
 appId: com.disel.launcher
 name: IPTV Horror folder — grid is full
 ---
@@ -28,11 +31,15 @@ name: IPTV Horror folder — grid is full
 - extendedWaitUntil:
     visible: "Folders"
     timeout: 15000
-- scrollUntilVisible:
-    element: "رعب Horror"
-    timeout: 30000
-    direction: DOWN
+- tapOn: "ابحث في الأقسام…"
+- inputText: "رعب"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "رعب Horror"
+    timeout: 15000
 - tapOn: "رعب Horror"
 - waitForAnimationToEnd
-- scroll
+- swipe:
+    start: [30, 2000]
+    end: [30, 500]
 - takeScreenshot: horror-grid
