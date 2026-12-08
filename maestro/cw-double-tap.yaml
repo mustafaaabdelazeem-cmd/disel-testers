@@ -71,16 +71,16 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
 # run-13 failure was «تعذّر تشغيل القناة — java.lang.ClassNotFoundException:
 # androidx.media3.exoplayer.hls.HlsMediaSource$Factory». Maestro text
 # selectors are regexes that must match the WHOLE element text, so the
-# partial match needs regexp: true with .* on both sides.
+# partial match needs .* on both sides. (Round 12 used regexp: true —
+# the installed Maestro has no such property and the flow failed to
+# parse; plain text is already a regex. Round 13 fix.)
 # The 401 error («تعذّر التشغيل — الاشتراك مرفوض أو منتهي») is a
 # DIFFERENT string and is expected on runners — it must NOT fail this
 # flow, and neither of these patterns matches it.
 - assertNotVisible:
     text: ".*تعذّر تشغيل القناة.*"
-    regexp: true
 - assertNotVisible:
     text: ".*ClassNotFoundException.*"
-    regexp: true
 # Return to the IPTV home: proves the exit-confirm dismiss works.
 - back
 - back

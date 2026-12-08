@@ -22,63 +22,26 @@ export PATH="$HOME/.maestro/bin:$PATH"
 # 48069806540: all 9 flows failed against the same stuck dialog, and both
 # grid dumps contained only the dialog — 0 posters, a false positive).
 # The launcher ANRs under emulator load; the app itself is fine (catalog
-# loads in ~2s, no app crash in logcat, Monkey clean). Dismiss with "Wait"
-# (keeps the process alive) before every Maestro invocation and every dump.
+# loads in ~2s, no app crash in logcat, Monkey clean).
+# Round 13: tapping "Wait" does NOT fix a wedged launcher — run
+# 48171176513 showed the dialog vanish after one Wait tap and reappear
+# DURING every flow, so the old 3-tap escalation never fired. Force-stop
+# the launcher the moment the dialog is seen at all, then verify it is
+# gone. (Force-stopping com.google.android.apps.nexuslauncher kills only
+# the home-screen process, never the Disel app under test.)
 dismiss_anr_dialogs() {
-  local i xy
-  for i in 1 2 3; do
-    adb shell uiautomator dump /sdcard/anr_check.xml >/dev/null 2>&1
-    adb pull /sdcard/anr_check.xml anr_check.xml >/dev/null 2>&1
-    if ! grep -q "isn't responding" anr_check.xml 2>/dev/null; then
-      return 0
-    fi
-    echo "ANR dialog present — tapping Wait"
-    xy=$(sed -n 's/.*text="Wait"[^>]*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' anr_check.xml | head -1)
-    if [ -n "$xy" ]; then
-      set -- $xy
-      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
-    else
-      adb shell input tap 540 1350
-    fi
-    sleep 2
-  done
-}
-
-# The pre-flow dismiss runs BETWEEN Maestro invocations, when Maestro's
-# driver is disconnected — so its uiautomator dumps are safe. (A background
-# watchdog that dumped CONCURRENTLY with a flow was tried in runs 9–10 and
-# REMOVED: Android allows only ONE UiAutomation connection, so the
-# watchdog's dumps died with "UiAutomationService already registered" and
-# in run 9 the collision killed Maestro's driver itself. Never dump while
-# a Maestro invocation is running.)
-# If the dialog survives 3 Wait taps it is a wedged launcher, not a
-# transient stall — tapping Wait again will not help (run 48113180851:
-# the dialog reappeared within seconds for 7+ minutes). Escalate to
-# restarting the launcher process itself, then verify it is gone.
-dismiss_anr_dialogs() {
-  local i xy
-  for i in 1 2 3; do
-    adb shell uiautomator dump /sdcard/anr_check.xml >/dev/null 2>&1
-    adb pull /sdcard/anr_check.xml anr_check.xml >/dev/null 2>&1
-    if ! grep -q "isn't responding" anr_check.xml 2>/dev/null; then
-      return 0
-    fi
-    echo "ANR dialog present — tapping Wait"
-    xy=$(sed -n 's/.*text="Wait"[^>]*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' anr_check.xml | head -1)
-    if [ -n "$xy" ]; then
-      set -- $xy
-      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
-    else
-      adb shell input tap 540 1350
-    fi
-    sleep 2
-  done
+  adb shell uiautomator dump /sdcard/anr_check.xml >/dev/null 2>&1
+  adb pull /sdcard/anr_check.xml anr_check.xml >/dev/null 2>&1
+  if ! grep -q "isn't responding" anr_check.xml 2>/dev/null; then
+    return 0
+  fi
+  echo "ANR dialog present — restarting the Pixel Launcher"
+  adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
+  sleep 3
   adb shell uiautomator dump /sdcard/anr_check.xml >/dev/null 2>&1
   adb pull /sdcard/anr_check.xml anr_check.xml >/dev/null 2>&1
   if grep -q "isn't responding" anr_check.xml 2>/dev/null; then
-    echo "ANR dialog persistent — restarting the Pixel Launcher"
-    adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
-    sleep 3
+    echo "ANR dialog still present after launcher restart"
   fi
 }
 
