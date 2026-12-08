@@ -6,6 +6,8 @@
 # The search box hint is DYNAMIC (it follows the active kind tab — «البحث عن
 # مسلسلات...» with ASCII dots when the series tab is active), so never assert
 # or tap the hint text: tap the box by id (etSearch) and type.
+# Results are sorted by rating, so «لوبين» (7.7) sits below «Political Lupin»
+# (8.8): scroll until it is visible instead of waiting for it on screen.
 appId: com.disel.launcher
 name: Search Lupin — details and Watch now
 ---
@@ -32,9 +34,10 @@ name: Search Lupin — details and Watch now
 - tapOn:
     id: "etSearch"
 - inputText: "Lupin"
-- extendedWaitUntil:
-    visible: "لوبين"
+- scrollUntilVisible:
+    element: "لوبين"
     timeout: 30000
+    direction: DOWN
 - tapOn: "لوبين"
 - extendedWaitUntil:
     visible: "شاهد الآن"
