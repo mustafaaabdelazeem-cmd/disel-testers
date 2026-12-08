@@ -13,7 +13,8 @@ appId: com.disel.launcher
 name: CW double-tap — single player, no PiP over it
 ---
 - launchApp
-- tapOn: "IPTV"
+- tapOn:
+    id: "navIptv"
 - extendedWaitUntil:
     visible: "كل الأفلام"
     timeout: 60000
