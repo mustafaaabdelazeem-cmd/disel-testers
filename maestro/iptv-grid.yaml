@@ -10,10 +10,11 @@
 # the «حفظ القايمة» button are the exact strings from the app source.
 # First login shows the folder picker («اختار الفولدرات») — the library does
 # NOT load until it is dismissed; «تخطي» keeps every folder visible.
-# The library is big on this panel (~244k items) — loading takes ~4 minutes
-# after «تخطي», so wait for «أضيف حديثًا — أفلام» (the loaded-home marker)
-# with a 7-minute timeout. The categories fetch before the picker is slow
-# on the emulator too — give the picker 4 minutes.
+# The library is big on this panel (~244k items) — loading takes ~7–8 minutes
+# after «تخطي» on the emulator (v40 run 48142707931: ~7m23s), so wait for
+# «أضيف حديثًا — أفلام» (the loaded-home marker) with a 10-minute timeout.
+# The categories fetch before the picker is slow on the emulator too —
+# give the picker 4 minutes.
 # «كل الأفلام» is a section header BELOW «أضيف حديثًا» — one edge swipe
 # reveals it. Do NOT use scroll / scrollUntilVisible here: their swipes
 # start at screen center, which is the «أضيف حديثًا» poster row — the swipe
@@ -61,7 +62,7 @@ name: IPTV library — films grid is full, not 2 films
 - tapOn: "تخطي"
 - extendedWaitUntil:
     visible: "أضيف حديثًا — أفلام"
-    timeout: 420000
+    timeout: 600000
 - swipe:
     start: 3%, 83%
     end: 3%, 21%

@@ -45,7 +45,7 @@ name: CW double-tap — single player, no PiP over it
     visible: "كل الأفلام"
     timeout: 15000
 - tapOn:
-    point: "25%, 65%"
+    point: "25%, 78%"
 - extendedWaitUntil:
     visible: "شاهد الآن"
     timeout: 30000
