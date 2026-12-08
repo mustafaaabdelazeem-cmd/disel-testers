@@ -3,6 +3,9 @@
 # opens when it is tapped. The dialog contents are verified from the
 # screenshot by Muse (the IPTV choice state depends on the library).
 # TUNING: the result row shows the Arabic name «لوبين».
+# The search box hint is DYNAMIC (it follows the active kind tab — «البحث عن
+# مسلسلات...» with ASCII dots when the series tab is active), so never assert
+# or tap the hint text: tap the box by id (etSearch) and type.
 appId: com.disel.launcher
 name: Search Lupin — details and Watch now
 ---
@@ -26,7 +29,8 @@ name: Search Lupin — details and Watch now
 # Guide has no bottom tab in Disel — it opens from the top-bar search icon.
 - tapOn:
     id: "topSearch"
-- tapOn: "البحث عن الأفلام…"
+- tapOn:
+    id: "etSearch"
 - inputText: "Lupin"
 - extendedWaitUntil:
     visible: "لوبين"
