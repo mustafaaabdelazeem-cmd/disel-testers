@@ -8,6 +8,8 @@
 # TUNING: the «الريموت» tap opens the real RemoteActivity; `back` returns.
 # The Guide search hint is dynamic — never wait on it; the Guide screen
 # itself is the proof, screenshot it right after topSearch.
+# First Matches open shows the favourites picker («الفرق والبطولات المفضلة»)
+# — dismiss it with «إلغاء» before tapping the next tab.
 appId: com.disel.launcher
 name: Bottom nav — every tab opens
 ---
@@ -39,6 +41,7 @@ name: Bottom nav — every tab opens
 - tapOn:
     id: "navMatches"
 - takeScreenshot: nav-matches
+- tapOn: "إلغاء"
 - tapOn:
     id: "navIptv"
 - extendedWaitUntil:
