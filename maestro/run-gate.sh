@@ -104,14 +104,29 @@ run_flow maestro-nav-junit.xml maestro/bottom-nav.yaml; GUIDE_NAV=$?
 run_flow maestro-iptv-junit.xml -e IPTV_SERVER="$IPTV_SERVER" -e IPTV_USER="$IPTV_USER" -e IPTV_PASS="$IPTV_PASS" maestro/iptv-grid.yaml; IPTV_RC=$?
 
 # Direct check for the 2-film grid bug: count poster cells in the
-# live view hierarchy. A full grid binds many posterImg nodes; the
+# live view hierarchy. A full grid binds many poster cells; the
 # bug shows exactly 2. (RecyclerView/grid only binds visible rows,
 # so the bar is >2, not the full library size.)
+# Poster counting (round 11): the old check grepped the posterImg
+# resource-id, but dumped poster ImageViews carry EMPTY resource-ids,
+# so it read 0 on a FULL grid (run 13 horror dump: 8 posters visible,
+# count 0). Count poster-SIZED ImageViews instead: on the 1080x2400
+# emulator the grid is 2 columns and each poster cell is 488px wide
+# (partial rows can be as short as ~130px tall, so the height bar is
+# low); nav icons are <=84px wide and a wide hero banner is >600px,
+# so neither can inflate the count. A bare login-form screen has one
+# 394x236 logo image that also counts — it still fails the >2 bar,
+# as it should (the grid is not showing there).
+count_poster_images() {
+  grep -o '<node[^>]*class="android.widget.ImageView"[^>]*>' "$1" \
+    | grep -o 'bounds="\[[0-9,]*\]\[[0-9,]*\]"' \
+    | awk -F'[^0-9]+' '{w=$4-$2; h=$5-$3; if (w>=300 && w<=600 && h>=100) n++} END {print n+0}'
+}
 dismiss_anr_dialogs
 adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
 adb pull /sdcard/window_dump.xml window_dump_films.xml
-FILMS_COUNT=$(grep -o 'resource-id="com.disel.launcher:id/posterImg"' window_dump_films.xml | wc -l)
-echo "films-grid posterImg count: $FILMS_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
+FILMS_COUNT=$(count_poster_images window_dump_films.xml)
+echo "films-grid poster count: $FILMS_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
 GRID_RC=0
 # Guard against a false pass: the count is only meaningful on the films
 # grid screen itself (run 48074093878 counted 9 posters of the onboarding
@@ -124,8 +139,8 @@ run_flow maestro-horror-junit.xml maestro/iptv-grid-horror.yaml; HORROR_RC=$?
 dismiss_anr_dialogs
 adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
 adb pull /sdcard/window_dump.xml window_dump_horror.xml
-HORROR_COUNT=$(grep -o 'resource-id="com.disel.launcher:id/posterImg"' window_dump_horror.xml | wc -l)
-echo "horror-grid posterImg count: $HORROR_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
+HORROR_COUNT=$(count_poster_images window_dump_horror.xml)
+echo "horror-grid poster count: $HORROR_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
 # Same screen guard as the films grid (see above).
 if grep -q "اختار اللي يعجبك" window_dump_horror.xml || ! grep -q "رعب" window_dump_horror.xml; then echo "::error::horror dump is not the Horror grid screen"; GRID_RC=1; fi
 if [ "$HORROR_COUNT" -le 2 ]; then echo "::error::horror grid shows only $HORROR_COUNT posters (2-film bug)"; GRID_RC=1; fi

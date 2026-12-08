@@ -2,17 +2,19 @@
 # Needs the sacrificial IPTV account: secrets arrive as -e flags from GitHub
 # secrets (never in this file): IPTV_SERVER, IPTV_USER, IPTV_PASS.
 # After the library loads, the IPTV home shows «أضيف حديثًا — أفلام» and the
-# «كل الأفلام» grid. The workflow then counts posterImg nodes in a
-# uiautomator dump of this screen; 2 or fewer means the 2-film bug is back
-# (gate RED). The flow ends on the films grid — do not add steps after the
+# «كل الأفلام» grid. The workflow then counts poster-sized ImageViews in a
+# uiautomator dump of this screen (the poster nodes carry empty resource-ids,
+# so the old posterImg grep read 0 on a full grid); 2 or fewer means the
+# 2-film bug is back (gate RED). The flow ends on the films grid — do not add steps after the
 # last screenshot; the workflow dumps the screen right after this flow.
 # TUNING: the field hints («رابط السيرفر» / «اسم المستخدم» / «كلمة السر») and
 # the «حفظ القايمة» button are the exact strings from the app source.
 # First login shows the folder picker («اختار الفولدرات») — the library does
 # NOT load until it is dismissed; «تخطي» keeps every folder visible.
-# The library is big on this panel (~244k items) — loading takes ~7–8 minutes
-# after «تخطي» on the emulator (v40 run 48142707931: ~7m23s), so wait for
-# «أضيف حديثًا — أفلام» (the loaded-home marker) with a 10-minute timeout.
+# The library is big on this panel (~244k items) — loading takes ~7–11 minutes
+# after «تخطي» on the emulator (v40 run 48142707931: ~7m23s; run 13
+# 48153012045: ~10.5–11 min — runner network/CPU variance), so wait for
+# «أضيف حديثًا — أفلام» (the loaded-home marker) with a 15-minute timeout.
 # The categories fetch before the picker is slow on the emulator too —
 # give the picker 4 minutes.
 # «كل الأفلام» is a section header BELOW «أضيف حديثًا» — one edge swipe
@@ -62,7 +64,7 @@ name: IPTV library — films grid is full, not 2 films
 - tapOn: "تخطي"
 - extendedWaitUntil:
     visible: "أضيف حديثًا — أفلام"
-    timeout: 600000
+    timeout: 900000
 - swipe:
     start: 3%, 83%
     end: 3%, 21%
