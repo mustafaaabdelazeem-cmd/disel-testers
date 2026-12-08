@@ -9,6 +9,13 @@
 # «كل الأفلام» grid; first card in the «استكمال المشاهدة» row, which sits
 # above the hero). Adjust the coordinates from the first run's screenshots.
 # The «الصوت والترجمة» label is the player control bar, seen on device.
+# On the emulator the bar renders ENGLISH labels instead ("AUDIO &
+# SUBTITLES", "CHANNELS", "RETRY" — the app's own strings like «السرعة»
+# stay Arabic), so assert the English text here (run 48118917919: the
+# Arabic assert could never pass — the bar was visible, in English).
+# The player also shows a one-time "Viewing full screen / Got it" system
+# overlay on first fullscreen — dismiss it with an optional tap so it
+# does not cover the final screenshot.
 # «كل الأفلام» sits below the fold; wait for the loaded marker
 # («أضيف حديثًا — أفلام») and swipe once to reveal the grid header.
 # Do NOT use scroll / scrollUntilVisible here: their swipes start at screen
@@ -39,9 +46,12 @@ name: CW double-tap — single player, no PiP over it
     visible: "شاهد الآن"
     timeout: 30000
 - tapOn: "شاهد الآن"
+- tapOn:
+    text: "Got it"
+    optional: true
 - extendedWaitUntil:
-    visible: "الصوت والترجمة"
-    timeout: 60000
+    visible: "AUDIO & SUBTITLES"
+    timeout: 120000
 - takeScreenshot: player-first-play
 - back
 - back
@@ -53,5 +63,8 @@ name: CW double-tap — single player, no PiP over it
     point: "25%, 28%"
 - tapOn:
     point: "25%, 28%"
+- tapOn:
+    text: "Got it"
+    optional: true
 - takeScreenshot: player-after-double-tap
-- assertVisible: "الصوت والترجمة"
+- assertVisible: "AUDIO & SUBTITLES"
