@@ -14,9 +14,13 @@
 # after «تخطي», so wait for «أضيف حديثًا — أفلام» (the loaded-home marker)
 # with a 7-minute timeout. The categories fetch before the picker is slow
 # on the emulator too — give the picker 4 minutes.
-# «كل الأفلام» is a section header BELOW «أضيف حديثًا» — one plain scroll
-# reveals it. Do NOT use scrollUntilVisible here: its repeated short swipes
-# over the poster grid can tap a poster and open its details dialog.
+# «كل الأفلام» is a section header BELOW «أضيف حديثًا» — one edge swipe
+# reveals it. Do NOT use scroll / scrollUntilVisible here: their swipes
+# start at screen center, which is the «أضيف حديثًا» poster row — the swipe
+# taps a poster and opens its details dialog instead (proven twice: runs
+# 48092794894 and 48097306374 both opened the Wildwood dialog). The edge
+# swipe at x=30 runs down the screen's left margin, outside the poster
+# grid, so it cannot tap anything.
 appId: com.disel.launcher
 name: IPTV library — films grid is full, not 2 films
 ---
@@ -56,10 +60,14 @@ name: IPTV library — films grid is full, not 2 films
 - extendedWaitUntil:
     visible: "أضيف حديثًا — أفلام"
     timeout: 420000
-- scroll
+- swipe:
+    start: [30, 2000]
+    end: [30, 500]
 - extendedWaitUntil:
     visible: "كل الأفلام"
     timeout: 15000
 - takeScreenshot: iptv-home-loaded
-- scroll
+- swipe:
+    start: [30, 2000]
+    end: [30, 500]
 - takeScreenshot: films-grid
