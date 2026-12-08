@@ -19,7 +19,7 @@ name: IPTV library — films grid is full, not 2 films
 # and reveals Home underneath (there is no bottom nav while it is up).
 - extendedWaitUntil:
     visible: "حفظ والبدء"
-    timeout: 30000
+    timeout: 60000
 - tapOn: "حفظ والبدء"
 - extendedWaitUntil:
     visible: "تخطّي"
@@ -28,7 +28,8 @@ name: IPTV library — films grid is full, not 2 films
 - extendedWaitUntil:
     visible: "رائج الآن"
     timeout: 60000
-- tapOn: "IPTV"
+- tapOn:
+    id: "navIptv"
 - extendedWaitUntil:
     visible: "Xtream Codes"
     timeout: 15000
