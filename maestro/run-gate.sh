@@ -44,6 +44,33 @@ dismiss_anr_dialogs() {
   done
 }
 
+# The pre-flow dismiss is not enough: the dialog reappears MID-flow (gate
+# run 48103263667: the tap clears it — the log shows one tap per call — but
+# the launcher keeps ANRing and the dialog is back inside a flow's 120 s
+# wait, so all 5 clearState flows failed with the app visible behind it).
+# A background watchdog clears it whenever it appears, including mid-flow,
+# so Maestro's waits can proceed. Started after install, killed on exit.
+# It only taps when the dialog is present, when Maestro is blocked anyway,
+# so it cannot disturb a working flow. Uses its own dump file so it never
+# races the pre-flow dismiss.
+anr_watchdog() {
+  while true; do
+    adb shell uiautomator dump /sdcard/anr_wd.xml >/dev/null 2>&1
+    adb pull /sdcard/anr_wd.xml anr_wd.xml >/dev/null 2>&1
+    if grep -q "isn't responding" anr_wd.xml 2>/dev/null; then
+      echo "ANR watchdog — tapping Wait"
+      xy=$(sed -n 's/.*text="Wait"[^>]*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' anr_wd.xml | head -1)
+      if [ -n "$xy" ]; then
+        set -- $xy
+        adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+      else
+        adb shell input tap 540 1350
+      fi
+    fi
+    sleep 5
+  done
+}
+
 # One Maestro invocation per flow, so a stuck dialog (or any failure) in
 # one flow cannot take down the rest of the batch: each flow gets a fresh
 # dismiss + its own JUnit file. $1 = junit output, rest = maestro args.
@@ -54,6 +81,9 @@ run_flow() {
 }
 
 adb install -r -g "$APK_FILE"
+anr_watchdog &
+ANR_WD_PID=$!
+trap 'kill $ANR_WD_PID 2>/dev/null || true' EXIT
 
 # Guide flows (each starts from a clean state).
 run_flow maestro-coldstart-junit.xml maestro/cold-start.yaml; GUIDE_COLD=$?
