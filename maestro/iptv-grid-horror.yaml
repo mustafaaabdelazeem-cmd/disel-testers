@@ -40,6 +40,6 @@ name: IPTV Horror folder — grid is full
 - tapOn: "رعب Horror"
 - waitForAnimationToEnd
 - swipe:
-    start: [30, 2000]
-    end: [30, 500]
+    start: 3%, 83%
+    end: 3%, 21%
 - takeScreenshot: horror-grid
