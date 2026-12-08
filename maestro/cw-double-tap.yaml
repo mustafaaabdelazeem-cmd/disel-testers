@@ -20,8 +20,15 @@
 # («أضيف حديثًا — أفلام») and swipe once to reveal the grid header.
 # Round-9 (run 48124651676): the two backs land on the IPTV
 # exit-confirm dialog («الخروج من IPTV… متأكد؟») instead of the IPTV
-# home — tap «خلّيني هنا» (optional: the dialog may not appear) to
-# dismiss it and stay in IPTV before waiting for «استكمال المشاهدة».
+# home — dismiss it and stay in IPTV before waiting for
+# «استكمال المشاهدة».
+# Round-12 (run 14): the dismiss button reads "Stay here" on the
+# emulator — its locale is English (values-en/strings.xml stay =
+# "Stay here"; default = «خلّيني هنا»). Tap BOTH texts, each optional:
+# whichever locale the dialog is in, one of them dismisses it and the
+# other silently skips. (Even with the dialog dismissed, CW still
+# cannot go green on runners — playback 401s, so no CW entry is ever
+# recorded; CW/PiP stay device-test items.)
 # Do NOT use scroll / scrollUntilVisible here: their swipes start at screen
 # center, which is the «أضيف حديثًا» poster row — the swipe taps a poster
 # and opens its details dialog instead (proven twice: runs 48092794894 and
@@ -59,6 +66,9 @@ name: CW double-tap — single player, no PiP over it
 - takeScreenshot: player-first-play
 - back
 - back
+- tapOn:
+    text: "Stay here"
+    optional: true
 - tapOn:
     text: "خلّيني هنا"
     optional: true

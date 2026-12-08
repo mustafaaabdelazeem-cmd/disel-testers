@@ -141,8 +141,13 @@ adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
 adb pull /sdcard/window_dump.xml window_dump_horror.xml
 HORROR_COUNT=$(count_poster_images window_dump_horror.xml)
 echo "horror-grid poster count: $HORROR_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
-# Same screen guard as the films grid (see above).
-if grep -q "اختار اللي يعجبك" window_dump_horror.xml || ! grep -q "رعب" window_dump_horror.xml; then echo "::error::horror dump is not the Horror grid screen"; GRID_RC=1; fi
+# Horror screen guard (round 12): NO text guard here. The folder's display
+# name ("VOD | AR - أفلام اجنبي رعب") never appears on the grid screen —
+# it shows only film titles (run 14: the old "رعب" grep failed on full
+# grids with 6–8 posters). The real validation is the onboarding check
+# below + the count>2 check; the films guard ("كل الأفلام" must be
+# present) is correct and stays.
+if grep -q "اختار اللي يعجبك" window_dump_horror.xml; then echo "::error::horror dump is not the Horror grid screen"; GRID_RC=1; fi
 if [ "$HORROR_COUNT" -le 2 ]; then echo "::error::horror grid shows only $HORROR_COUNT posters (2-film bug)"; GRID_RC=1; fi
 
 # Folder names + CW double-tap (same session, no clearState).
