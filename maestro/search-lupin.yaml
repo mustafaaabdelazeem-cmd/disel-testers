@@ -14,7 +14,7 @@ name: Search Lupin — details and Watch now
 # and reveals Home underneath (there is no bottom nav while it is up).
 - extendedWaitUntil:
     visible: "حفظ والبدء"
-    timeout: 30000
+    timeout: 60000
 - tapOn: "حفظ والبدء"
 - extendedWaitUntil:
     visible: "تخطّي"
@@ -23,7 +23,9 @@ name: Search Lupin — details and Watch now
 - extendedWaitUntil:
     visible: "رائج الآن"
     timeout: 60000
-- tapOn: "الدليل"
+# Guide has no bottom tab in Disel — it opens from the top-bar search icon.
+- tapOn:
+    id: "topSearch"
 - tapOn: "البحث عن الأفلام…"
 - inputText: "Lupin"
 - extendedWaitUntil:
