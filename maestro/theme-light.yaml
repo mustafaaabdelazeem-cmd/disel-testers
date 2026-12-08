@@ -5,6 +5,8 @@
 # TUNING: tapping «وضع المظهر» opens the theme picker; «فاتح» / «داكن» are
 # its options. Top-bar buttons are icon-only (no text labels): the gear is
 # tapped by id (topSettings); bottom tabs by id (navIptv etc.).
+# Back from IPTV does NOT leave IPTV — it opens the exit-confirm dialog
+# («الخروج من IPTV»); tap «اخرج من IPTV» to actually return to Home.
 appId: com.disel.launcher
 name: Theme light then dark — screenshots for colour review
 ---
@@ -43,6 +45,13 @@ name: Theme light then dark — screenshots for colour review
     id: "navIptv"
 - takeScreenshot: iptv-light
 - back
+- extendedWaitUntil:
+    visible: "الخروج من IPTV"
+    timeout: 15000
+- tapOn: "اخرج من IPTV"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
 - tapOn:
     id: "topSettings"
 - takeScreenshot: settings-light
