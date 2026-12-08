@@ -10,9 +10,13 @@
 # above the hero). Adjust the coordinates from the first run's screenshots.
 # The «الصوت والترجمة» label is the player control bar, seen on device.
 # «كل الأفلام» sits below the fold; wait for the loaded marker
-# («أضيف حديثًا — أفلام») and scroll once to reveal the grid header.
-# Do NOT use scrollUntilVisible here: its repeated short swipes over the
-# poster grid can tap a poster and open its details dialog instead.
+# («أضيف حديثًا — أفلام») and swipe once to reveal the grid header.
+# Do NOT use scroll / scrollUntilVisible here: their swipes start at screen
+# center, which is the «أضيف حديثًا» poster row — the swipe taps a poster
+# and opens its details dialog instead (proven twice: runs 48092794894 and
+# 48097306374 both opened the Wildwood dialog). The edge swipe at x=30 runs
+# down the screen's left margin, outside the poster grid, so it cannot tap
+# anything.
 appId: com.disel.launcher
 name: CW double-tap — single player, no PiP over it
 ---
@@ -22,7 +26,9 @@ name: CW double-tap — single player, no PiP over it
 - extendedWaitUntil:
     visible: "أضيف حديثًا — أفلام"
     timeout: 120000
-- scroll
+- swipe:
+    start: [30, 2000]
+    end: [30, 500]
 - extendedWaitUntil:
     visible: "كل الأفلام"
     timeout: 15000
