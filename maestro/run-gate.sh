@@ -53,6 +53,13 @@ dismiss_anr_dialogs() {
 # It only taps when the dialog is present, when Maestro is blocked anyway,
 # so it cannot disturb a working flow. Uses its own dump file so it never
 # races the pre-flow dismiss.
+# Interval is 20 s, not 5 s: the watchdog's uiautomator dumps contend with
+# Maestro's driver for the accessibility framework, and in run 48107965062
+# the driver died at the 6th invocation (DeviceServerDiedException) with
+# the watchdog running at 5 s — correlation only, not proven, but a 20 s
+# interval still clears the dialog far inside Maestro's 60–420 s waits
+# while cutting the contention 4×. If the driver dies again, drop the
+# watchdog entirely and accept ANR flakiness.
 anr_watchdog() {
   while true; do
     adb shell uiautomator dump /sdcard/anr_wd.xml >/dev/null 2>&1
@@ -67,7 +74,7 @@ anr_watchdog() {
         adb shell input tap 540 1350
       fi
     fi
-    sleep 5
+    sleep 20
   done
 }
 
