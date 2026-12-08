@@ -8,6 +8,17 @@ name: Bottom nav — every tab opens
 ---
 - launchApp:
     clearState: true
+# Fresh install starts on the onboarding platform picker («اختار اشتراكاتك»),
+# not Home. Save with no platforms picked, then leave the title picker
+# («اختار اللي يعجبك») via the bottom-nav Home tab.
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 30000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "الرئيسية"
+    timeout: 30000
+- tapOn: "الرئيسية"
 - extendedWaitUntil:
     visible: "رائج الآن"
     timeout: 60000
