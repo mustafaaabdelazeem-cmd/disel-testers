@@ -12,8 +12,11 @@
 # NOT load until it is dismissed; «تخطي» keeps every folder visible.
 # The library is big on this panel (~244k items) — loading takes ~4 minutes
 # after «تخطي», so wait for «أضيف حديثًا — أفلام» (the loaded-home marker)
-# with a 7-minute timeout. «كل الأفلام» is a section header BELOW
-# «أضيف حديثًا» — scroll until it is visible, never wait for it on screen.
+# with a 7-minute timeout. The categories fetch before the picker is slow
+# on the emulator too — give the picker 4 minutes.
+# «كل الأفلام» is a section header BELOW «أضيف حديثًا» — one plain scroll
+# reveals it. Do NOT use scrollUntilVisible here: its repeated short swipes
+# over the poster grid can tap a poster and open its details dialog.
 appId: com.disel.launcher
 name: IPTV library — films grid is full, not 2 films
 ---
@@ -25,7 +28,7 @@ name: IPTV library — films grid is full, not 2 films
 # and reveals Home underneath (there is no bottom nav while it is up).
 - extendedWaitUntil:
     visible: "حفظ والبدء"
-    timeout: 60000
+    timeout: 120000
 - tapOn: "حفظ والبدء"
 - extendedWaitUntil:
     visible: "تخطّي"
@@ -33,7 +36,7 @@ name: IPTV library — films grid is full, not 2 films
 - tapOn: "تخطّي"
 - extendedWaitUntil:
     visible: "رائج الآن"
-    timeout: 60000
+    timeout: 120000
 - tapOn:
     id: "navIptv"
 - extendedWaitUntil:
@@ -48,15 +51,15 @@ name: IPTV library — films grid is full, not 2 films
 - tapOn: "حفظ القايمة"
 - extendedWaitUntil:
     visible: "اختار الفولدرات"
-    timeout: 120000
+    timeout: 240000
 - tapOn: "تخطي"
 - extendedWaitUntil:
     visible: "أضيف حديثًا — أفلام"
     timeout: 420000
-- scrollUntilVisible:
-    element: "كل الأفلام"
-    timeout: 60000
-    direction: DOWN
+- scroll
+- extendedWaitUntil:
+    visible: "كل الأفلام"
+    timeout: 15000
 - takeScreenshot: iptv-home-loaded
 - scroll
 - takeScreenshot: films-grid
