@@ -19,8 +19,10 @@
 # start at screen center, which is the «أضيف حديثًا» poster row — the swipe
 # taps a poster and opens its details dialog instead (proven twice: runs
 # 48092794894 and 48097306374 both opened the Wildwood dialog). The edge
-# swipe at x=30 runs down the screen's left margin, outside the poster
-# grid, so it cannot tap anything.
+# swipe at x=3% runs down the screen's left margin, outside the poster
+# grid, so it cannot tap anything. NOTE: Maestro's swipe takes "x%, y%"
+# STRINGS — a [x, y] list breaks its parser (run 48103263667: all 3 IPTV
+# flows failed to parse).
 appId: com.disel.launcher
 name: IPTV library — films grid is full, not 2 films
 ---
@@ -61,13 +63,13 @@ name: IPTV library — films grid is full, not 2 films
     visible: "أضيف حديثًا — أفلام"
     timeout: 420000
 - swipe:
-    start: [30, 2000]
-    end: [30, 500]
+    start: 3%, 83%
+    end: 3%, 21%
 - extendedWaitUntil:
     visible: "كل الأفلام"
     timeout: 15000
 - takeScreenshot: iptv-home-loaded
 - swipe:
-    start: [30, 2000]
-    end: [30, 500]
+    start: 3%, 83%
+    end: 3%, 21%
 - takeScreenshot: films-grid
