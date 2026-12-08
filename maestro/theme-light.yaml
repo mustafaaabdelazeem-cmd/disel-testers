@@ -3,9 +3,8 @@
 # so the screenshots are reviewed by Muse (Home, IPTV entry form, Settings
 # in each mode). Ends on Dark, the app default.
 # TUNING: tapping «وضع المظهر» opens the theme picker; «فاتح» / «داكن» are
-# its options. The «إعدادات» tap targets the top-bar gear (content
-# description); if it does not resolve, open Profile (header avatar) and
-# tap the «الإعدادات» row instead.
+# its options. Top-bar buttons are icon-only (no text labels): the gear is
+# tapped by id (topSettings); bottom tabs by id (navIptv etc.).
 appId: com.disel.launcher
 name: Theme light then dark — screenshots for colour review
 ---
@@ -17,7 +16,7 @@ name: Theme light then dark — screenshots for colour review
 # and reveals Home underneath (there is no bottom nav while it is up).
 - extendedWaitUntil:
     visible: "حفظ والبدء"
-    timeout: 30000
+    timeout: 60000
 - tapOn: "حفظ والبدء"
 - extendedWaitUntil:
     visible: "تخطّي"
@@ -27,7 +26,8 @@ name: Theme light then dark — screenshots for colour review
     visible: "رائج الآن"
     timeout: 60000
 - takeScreenshot: home-dark
-- tapOn: "إعدادات"
+- tapOn:
+    id: "topSettings"
 - extendedWaitUntil:
     visible: "وضع المظهر"
     timeout: 15000
@@ -39,10 +39,12 @@ name: Theme light then dark — screenshots for colour review
     visible: "رائج الآن"
     timeout: 30000
 - takeScreenshot: home-light
-- tapOn: "IPTV"
+- tapOn:
+    id: "navIptv"
 - takeScreenshot: iptv-light
 - back
-- tapOn: "إعدادات"
+- tapOn:
+    id: "topSettings"
 - takeScreenshot: settings-light
 - tapOn: "وضع المظهر"
 - tapOn: "داكن"
