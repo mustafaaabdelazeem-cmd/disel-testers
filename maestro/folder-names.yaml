@@ -7,6 +7,11 @@
 # TUNING: the drawer settings button is tapped by resource id
 # (btnFoldersSettings); the settings dialog title is the exact string
 # «إعدادات الـ IPTV — الفولدرات».
+# The folders drawer button («الأقسام والقنوات») lives in the search row,
+# which is HIDDEN on the IPTV home until the top-bar search icon
+# (btnIptvSearchTop) opens it — tap the icon first.
+# «كل الأفلام» sits below the fold; wait for the loaded marker
+# («أضيف حديثًا — أفلام») instead of waiting for it on screen.
 appId: com.disel.launcher
 name: Folder names visible — drawer and settings
 ---
@@ -14,8 +19,10 @@ name: Folder names visible — drawer and settings
 - tapOn:
     id: "navIptv"
 - extendedWaitUntil:
-    visible: "كل الأفلام"
+    visible: "أضيف حديثًا — أفلام"
     timeout: 60000
+- tapOn:
+    id: "btnIptvSearchTop"
 - tapOn: "الأقسام والقنوات"
 - extendedWaitUntil:
     visible: "Folders"
