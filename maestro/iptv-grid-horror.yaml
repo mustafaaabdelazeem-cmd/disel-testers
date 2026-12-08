@@ -4,8 +4,13 @@
 # The flow re-opens the IPTV tab first, so it self-positions even if a
 # previous flow left the app elsewhere. Ends on the Horror grid — the
 # workflow dumps the screen right after this flow.
-# TUNING: the folder row text («رعب Horror») is the panel's category name;
-# if the panel generation changes it, adjust the string.
+# TUNING: the folder row text is the GATE panel's category name — this
+# panel has NO «رعب Horror» folder (run 48118917919: typing «رعب» filters
+# to «كل الفولدرات» + «VOD | AR - أفلام اجنبي رعب» only). The user's own
+# panel HAS «رعب Horror» (2,049 films) — different panels, different names.
+# If the gate panel generation changes, adjust the string.
+# The drawer holds 174 film folders — filter with the search box instead
+# of scrolling (see below).
 # The folders drawer button («الأقسام والقنوات») lives in the search row,
 # which is HIDDEN on the IPTV home until the top-bar search icon
 # (btnIptvSearchTop) opens it — tap the icon first.
@@ -35,9 +40,9 @@ name: IPTV Horror folder — grid is full
 - inputText: "رعب"
 - hideKeyboard
 - extendedWaitUntil:
-    visible: "رعب Horror"
+    visible: "VOD | AR - أفلام اجنبي رعب"
     timeout: 15000
-- tapOn: "رعب Horror"
+- tapOn: "VOD | AR - أفلام اجنبي رعب"
 - waitForAnimationToEnd
 - swipe:
     start: 3%, 83%
