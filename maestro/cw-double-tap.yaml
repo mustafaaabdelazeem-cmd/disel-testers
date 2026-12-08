@@ -9,6 +9,8 @@
 # «كل الأفلام» grid; first card in the «استكمال المشاهدة» row, which sits
 # above the hero). Adjust the coordinates from the first run's screenshots.
 # The «الصوت والترجمة» label is the player control bar, seen on device.
+# «كل الأفلام» sits below the fold; wait for the loaded marker
+# («أضيف حديثًا — أفلام») and scroll until the grid header is visible.
 appId: com.disel.launcher
 name: CW double-tap — single player, no PiP over it
 ---
@@ -16,8 +18,12 @@ name: CW double-tap — single player, no PiP over it
 - tapOn:
     id: "navIptv"
 - extendedWaitUntil:
-    visible: "كل الأفلام"
+    visible: "أضيف حديثًا — أفلام"
     timeout: 60000
+- scrollUntilVisible:
+    element: "كل الأفلام"
+    timeout: 60000
+    direction: DOWN
 - tapOn:
     point: "25%, 65%"
 - extendedWaitUntil:
