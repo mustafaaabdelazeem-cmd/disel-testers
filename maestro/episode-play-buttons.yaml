@@ -1,6 +1,8 @@
 # Disel gate — Layer 1 (Maestro). Series details: every episode row must
 # carry a play button. The play buttons are icons (no text), so Maestro
 # cannot assert them by text — the screenshot is reviewed by Muse.
+# The search box hint is DYNAMIC (it follows the active kind tab), so never
+# assert or tap the hint text: tap the box by id (etSearch) and type.
 appId: com.disel.launcher
 name: Series episodes — play buttons present
 ---
@@ -24,7 +26,8 @@ name: Series episodes — play buttons present
 # Guide has no bottom tab in Disel — it opens from the top-bar search icon.
 - tapOn:
     id: "topSearch"
-- tapOn: "البحث عن الأفلام…"
+- tapOn:
+    id: "etSearch"
 - inputText: "Lupin"
 - extendedWaitUntil:
     visible: "لوبين"
