@@ -10,6 +10,10 @@
 # the «حفظ القايمة» button are the exact strings from the app source.
 # First login shows the folder picker («اختار الفولدرات») — the library does
 # NOT load until it is dismissed; «تخطي» keeps every folder visible.
+# The library is big on this panel (~244k items) — loading takes ~4 minutes
+# after «تخطي», so wait for «أضيف حديثًا — أفلام» (the loaded-home marker)
+# with a 7-minute timeout. «كل الأفلام» is a section header BELOW
+# «أضيف حديثًا» — scroll until it is visible, never wait for it on screen.
 appId: com.disel.launcher
 name: IPTV library — films grid is full, not 2 films
 ---
@@ -47,8 +51,12 @@ name: IPTV library — films grid is full, not 2 films
     timeout: 120000
 - tapOn: "تخطي"
 - extendedWaitUntil:
-    visible: "كل الأفلام"
-    timeout: 180000
+    visible: "أضيف حديثًا — أفلام"
+    timeout: 420000
+- scrollUntilVisible:
+    element: "كل الأفلام"
+    timeout: 60000
+    direction: DOWN
 - takeScreenshot: iptv-home-loaded
 - scroll
 - takeScreenshot: films-grid
