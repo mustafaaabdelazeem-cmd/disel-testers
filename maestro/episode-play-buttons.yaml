@@ -1,0 +1,24 @@
+# Disel gate — Layer 1 (Maestro). Series details: every episode row must
+# carry a play button. The play buttons are icons (no text), so Maestro
+# cannot assert them by text — the screenshot is reviewed by Muse.
+appId: com.disel.launcher
+name: Series episodes — play buttons present
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 60000
+- tapOn: "الدليل"
+- tapOn: "البحث عن الأفلام…"
+- inputText: "Lupin"
+- extendedWaitUntil:
+    visible: "لوبين"
+    timeout: 30000
+- tapOn: "لوبين"
+- extendedWaitUntil:
+    visible: "شاهد الآن"
+    timeout: 30000
+- scroll
+- scroll
+- takeScreenshot: lupin-episodes

@@ -1,0 +1,27 @@
+# Disel gate — Layer 1 (Maestro). Search «Lupin» -> details page: the Arabic
+# description, «شاهد الآن» visible near the top, and the WatchChoice dialog
+# opens when it is tapped. The dialog contents are verified from the
+# screenshot by Muse (the IPTV choice state depends on the library).
+# TUNING: the result row shows the Arabic name «لوبين».
+appId: com.disel.launcher
+name: Search Lupin — details and Watch now
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 60000
+- tapOn: "الدليل"
+- tapOn: "البحث عن الأفلام…"
+- inputText: "Lupin"
+- extendedWaitUntil:
+    visible: "لوبين"
+    timeout: 30000
+- tapOn: "لوبين"
+- extendedWaitUntil:
+    visible: "شاهد الآن"
+    timeout: 30000
+- assertVisible: "شاهد الآن"
+- takeScreenshot: lupin-details
+- tapOn: "شاهد الآن"
+- takeScreenshot: watch-choice

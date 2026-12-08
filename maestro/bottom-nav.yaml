@@ -1,0 +1,35 @@
+# Disel gate — Layer 1 (Maestro). Every bottom-nav tab opens.
+# Disel tabs: الرئيسية، الدليل، الأقسام، مباريات، IPTV، الريموت.
+# (In the Disel flavor there is no «رائج» or «قائمتي» tab — those are
+# StreamFinder-only; «قائمتي» lives on the Profile screen.)
+# TUNING: the «الريموت» tap opens the real RemoteActivity; `back` returns.
+appId: com.disel.launcher
+name: Bottom nav — every tab opens
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 60000
+- tapOn: "الدليل"
+- extendedWaitUntil:
+    visible: "البحث عن الأفلام…"
+    timeout: 15000
+- takeScreenshot: nav-guide
+- tapOn: "الأقسام"
+- takeScreenshot: nav-sections
+- tapOn: "مباريات"
+- takeScreenshot: nav-matches
+- tapOn: "IPTV"
+- extendedWaitUntil:
+    visible: "Xtream Codes"
+    timeout: 15000
+- takeScreenshot: nav-iptv
+- tapOn: "الريموت"
+- takeScreenshot: nav-remote
+- back
+- tapOn: "الرئيسية"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- takeScreenshot: nav-home

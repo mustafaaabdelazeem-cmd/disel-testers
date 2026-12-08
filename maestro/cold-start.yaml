@@ -1,0 +1,13 @@
+# Disel gate — Layer 1 (Maestro). Cold start: the app must reach Home with the
+# loading screen and the hero + «رائج الآن» section. Catches a black screen,
+# a crash, or an ANR on launch. No account needed.
+appId: com.disel.launcher
+name: Cold start — Home appears
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 60000
+- assertVisible: "رائج الآن"
+- takeScreenshot: home

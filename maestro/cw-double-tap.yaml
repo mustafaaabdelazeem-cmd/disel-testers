@@ -1,0 +1,41 @@
+# Disel gate — Layer 1 (Maestro). CW double-tap must open exactly ONE
+# player (no PiP window floating over the fullscreen player).
+# Flow: play a film once (creates the Continue Watching entry), go back,
+# double-tap the CW card, screenshot the player. Muse reviews the final
+# screenshot for a floating PiP window; the assert only proves a player
+# is visible at all.
+# Runs after iptv-grid in the same session — no clearState.
+# TUNING: the two point taps are layout-dependent (first poster in the
+# «كل الأفلام» grid; first card in the «استكمال المشاهدة» row, which sits
+# above the hero). Adjust the coordinates from the first run's screenshots.
+# The «الصوت والترجمة» label is the player control bar, seen on device.
+appId: com.disel.launcher
+name: CW double-tap — single player, no PiP over it
+---
+- launchApp
+- tapOn: "IPTV"
+- extendedWaitUntil:
+    visible: "كل الأفلام"
+    timeout: 60000
+- tapOn:
+    point: "25%, 65%"
+- extendedWaitUntil:
+    visible: "شاهد الآن"
+    timeout: 30000
+- tapOn: "شاهد الآن"
+- extendedWaitUntil:
+    visible: "الصوت والترجمة"
+    timeout: 60000
+- takeScreenshot: player-first-play
+- back
+- back
+- extendedWaitUntil:
+    visible: "استكمال المشاهدة"
+    timeout: 60000
+- takeScreenshot: cw-section
+- tapOn:
+    point: "25%, 28%"
+- tapOn:
+    point: "25%, 28%"
+- takeScreenshot: player-after-double-tap
+- assertVisible: "الصوت والترجمة"

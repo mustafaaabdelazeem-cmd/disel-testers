@@ -1,0 +1,35 @@
+# Disel gate — Layer 1 (Maestro). IPTV library load + the 2-film grid check.
+# Needs the sacrificial IPTV account: secrets arrive as -e flags from GitHub
+# secrets (never in this file): IPTV_SERVER, IPTV_USER, IPTV_PASS.
+# After the library loads, the IPTV home shows «أضيف حديثًا — أفلام» and the
+# «كل الأفلام» grid. The workflow then counts posterImg nodes in a
+# uiautomator dump of this screen; 2 or fewer means the 2-film bug is back
+# (gate RED). The flow ends on the films grid — do not add steps after the
+# last screenshot; the workflow dumps the screen right after this flow.
+# TUNING: the field hints («رابط السيرفر» / «اسم المستخدم» / «كلمة السر») and
+# the «حفظ القايمة» button are the exact strings from the app source.
+appId: com.disel.launcher
+name: IPTV library — films grid is full, not 2 films
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 60000
+- tapOn: "IPTV"
+- extendedWaitUntil:
+    visible: "Xtream Codes"
+    timeout: 15000
+- tapOn: "رابط السيرفر"
+- inputText: ${IPTV_SERVER}
+- tapOn: "اسم المستخدم"
+- inputText: ${IPTV_USER}
+- tapOn: "كلمة السر"
+- inputText: ${IPTV_PASS}
+- tapOn: "حفظ القايمة"
+- extendedWaitUntil:
+    visible: "كل الأفلام"
+    timeout: 180000
+- takeScreenshot: iptv-home-loaded
+- scroll
+- takeScreenshot: films-grid

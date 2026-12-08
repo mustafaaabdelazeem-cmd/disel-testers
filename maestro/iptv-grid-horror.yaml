@@ -1,0 +1,24 @@
+# Disel gate — Layer 1 (Maestro). Horror folder grid (the same 2-film
+# check, in a different view). Runs AFTER iptv-grid in the same maestro
+# session — no clearState, so the account and the loaded library carry over.
+# The flow re-opens the IPTV tab first, so it self-positions even if a
+# previous flow left the app elsewhere. Ends on the Horror grid — the
+# workflow dumps the screen right after this flow.
+# TUNING: the folder row text («رعب Horror») is the panel's category name;
+# if the panel generation changes it, adjust the string.
+appId: com.disel.launcher
+name: IPTV Horror folder — grid is full
+---
+- launchApp
+- tapOn: "IPTV"
+- extendedWaitUntil:
+    visible: "كل الأفلام"
+    timeout: 60000
+- tapOn: "الأقسام والقنوات"
+- extendedWaitUntil:
+    visible: "Folders"
+    timeout: 15000
+- tapOn: "رعب Horror"
+- waitForAnimationToEnd
+- scroll
+- takeScreenshot: horror-grid

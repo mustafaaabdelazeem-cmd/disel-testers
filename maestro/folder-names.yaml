@@ -1,0 +1,30 @@
+# Disel gate — Layer 1 (Maestro). Folder names must be visible: in the
+# folders drawer AND in Folder Settings.
+# (v39 bug: the settings rows show the controls but no names — hardcoded
+# white text on a white dialog. The drawer screenshot is reviewed by Muse;
+# the settings screenshot proves the names render.)
+# Runs after iptv-grid in the same session — no clearState.
+# TUNING: the drawer settings button is tapped by resource id
+# (btnFoldersSettings); the settings dialog title is the exact string
+# «إعدادات الـ IPTV — الفولدرات».
+appId: com.disel.launcher
+name: Folder names visible — drawer and settings
+---
+- launchApp
+- tapOn: "IPTV"
+- extendedWaitUntil:
+    visible: "كل الأفلام"
+    timeout: 60000
+- tapOn: "الأقسام والقنوات"
+- extendedWaitUntil:
+    visible: "Folders"
+    timeout: 15000
+- assertVisible: "Folders"
+- takeScreenshot: folders-drawer
+- tapOn:
+    id: "btnFoldersSettings"
+- extendedWaitUntil:
+    visible: "إعدادات الـ IPTV — الفولدرات"
+    timeout: 15000
+- takeScreenshot: folder-settings
+- tapOn: "حفظ"

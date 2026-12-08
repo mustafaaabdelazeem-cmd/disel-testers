@@ -1,0 +1,41 @@
+# Disel gate — Layer 1 (Maestro). Light theme: zero black/dark surfaces and
+# every title readable; then back to Dark. Maestro cannot assert colours,
+# so the screenshots are reviewed by Muse (Home, IPTV entry form, Settings
+# in each mode). Ends on Dark, the app default.
+# TUNING: tapping «وضع المظهر» opens the theme picker; «فاتح» / «داكن» are
+# its options. The «إعدادات» tap targets the top-bar gear (content
+# description); if it does not resolve, open Profile (header avatar) and
+# tap the «الإعدادات» row instead.
+appId: com.disel.launcher
+name: Theme light then dark — screenshots for colour review
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 60000
+- takeScreenshot: home-dark
+- tapOn: "إعدادات"
+- extendedWaitUntil:
+    visible: "وضع المظهر"
+    timeout: 15000
+- takeScreenshot: settings-dark
+- tapOn: "وضع المظهر"
+- tapOn: "فاتح"
+- back
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- takeScreenshot: home-light
+- tapOn: "IPTV"
+- takeScreenshot: iptv-light
+- back
+- tapOn: "إعدادات"
+- takeScreenshot: settings-light
+- tapOn: "وضع المظهر"
+- tapOn: "داكن"
+- back
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- takeScreenshot: home-dark-after
