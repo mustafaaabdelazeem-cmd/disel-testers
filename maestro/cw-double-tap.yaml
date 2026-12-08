@@ -10,7 +10,9 @@
 # above the hero). Adjust the coordinates from the first run's screenshots.
 # The «الصوت والترجمة» label is the player control bar, seen on device.
 # «كل الأفلام» sits below the fold; wait for the loaded marker
-# («أضيف حديثًا — أفلام») and scroll until the grid header is visible.
+# («أضيف حديثًا — أفلام») and scroll once to reveal the grid header.
+# Do NOT use scrollUntilVisible here: its repeated short swipes over the
+# poster grid can tap a poster and open its details dialog instead.
 appId: com.disel.launcher
 name: CW double-tap — single player, no PiP over it
 ---
@@ -19,11 +21,11 @@ name: CW double-tap — single player, no PiP over it
     id: "navIptv"
 - extendedWaitUntil:
     visible: "أضيف حديثًا — أفلام"
-    timeout: 60000
-- scrollUntilVisible:
-    element: "كل الأفلام"
-    timeout: 60000
-    direction: DOWN
+    timeout: 120000
+- scroll
+- extendedWaitUntil:
+    visible: "كل الأفلام"
+    timeout: 15000
 - tapOn:
     point: "25%, 65%"
 - extendedWaitUntil:
