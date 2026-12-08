@@ -1,0 +1,172 @@
+# Disel gate — the free test gate. Runs BEFORE any build is sent to Mostafa.
+# Layer 1: Maestro scripted flows (this workflow) + poster-count checks.
+# Layer 2: mobile-agent-testers map=robot (a separate workflow run, model-free).
+# Layer 3: Monkey stress (inside the Maestro job, after the flows).
+# RED (any job fails) means: fix, rebuild, re-run the gate. Never send a
+# red build to Mostafa. GREEN means: the build may go to him for design.
+#
+# Trigger: manually (workflow_dispatch) or automatically when a release is
+# published. The APK is downloaded from the release asset of this repo.
+name: Disel gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_tag:
+        description: "Release tag holding the APK (e.g. v39)"
+        default: "v39"
+      apk_file:
+        description: "APK asset file name"
+        default: "Disel-v39.apk"
+      run_robot_map:
+        description: "Also run the model-free robot map (agent-testers.yml map=robot)"
+        type: boolean
+        default: true
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  actions: write # needed to dispatch agent-testers.yml (workflow_dispatch is exempt from the no-recursive-trigger rule)
+
+env:
+  APK_TAG: ${{ github.event.release.tag_name || inputs.apk_tag }}
+  APK_FILE: ${{ inputs.apk_file || format('Disel-{0}.apk', github.event.release.tag_name) }}
+
+jobs:
+  maestro:
+    name: "Maestro flows + grid counts + Monkey"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the APK (release asset)
+        run: |
+          curl -L -o "$APK_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
+          ls -la "$APK_FILE"
+          sha256sum "$APK_FILE" | tee -a "$GITHUB_STEP_SUMMARY"
+          test -s "$APK_FILE"
+
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          maestro --version
+
+      - name: Flows + counts + Monkey on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set +e
+            export PATH="$HOME/.maestro/bin:$PATH"
+            adb install -r -g "$APK_FILE"
+            # Batch 1 — guide flows (each starts from a clean state).
+            maestro test --format junit --output maestro-guide-junit.xml maestro/cold-start.yaml maestro/search-lupin.yaml maestro/episode-play-buttons.yaml maestro/theme-light.yaml maestro/bottom-nav.yaml
+            GUIDE_RC=$?
+            # Batch 2 — IPTV login + films grid. Ends on the films grid.
+            maestro test --format junit --output maestro-iptv-junit.xml -e IPTV_SERVER="${{ secrets.IPTV_SERVER }}" -e IPTV_USER="${{ secrets.IPTV_USER }}" -e IPTV_PASS="${{ secrets.IPTV_PASS }}" maestro/iptv-grid.yaml
+            IPTV_RC=$?
+            # Direct check for the 2-film grid bug: count poster cells in the
+            # live view hierarchy. A full grid binds many posterImg nodes; the
+            # bug shows exactly 2. (RecyclerView/grid only binds visible rows,
+            # so the bar is >2, not the full library size.)
+            adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
+            adb pull /sdcard/window_dump.xml window_dump_films.xml
+            FILMS_COUNT=$(grep -o 'resource-id="com.disel.launcher:id/posterImg"' window_dump_films.xml | wc -l)
+            echo "films-grid posterImg count: $FILMS_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
+            GRID_RC=0
+            if [ "$FILMS_COUNT" -le 2 ]; then echo "::error::films grid shows only $FILMS_COUNT posters (2-film bug)"; GRID_RC=1; fi
+            # Batch 3 — Horror folder grid. Ends on the Horror grid.
+            maestro test --format junit --output maestro-horror-junit.xml maestro/iptv-grid-horror.yaml
+            HORROR_RC=$?
+            adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
+            adb pull /sdcard/window_dump.xml window_dump_horror.xml
+            HORROR_COUNT=$(grep -o 'resource-id="com.disel.launcher:id/posterImg"' window_dump_horror.xml | wc -l)
+            echo "horror-grid posterImg count: $HORROR_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$HORROR_COUNT" -le 2 ]; then echo "::error::horror grid shows only $HORROR_COUNT posters (2-film bug)"; GRID_RC=1; fi
+            # Batch 4 — folder names + CW double-tap. Ends on the player.
+            maestro test --format junit --output maestro-rest-junit.xml maestro/folder-names.yaml maestro/cw-double-tap.yaml
+            REST_RC=$?
+            # Layer 3 — Monkey stress on the same emulator (heavy pass: 4000 events).
+            adb shell monkey -p com.disel.launcher --throttle 200 -v 4000 > monkey.log 2>&1
+            MONKEY_RC=0
+            if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1; fi
+            echo "guide=$GUIDE_RC iptv=$IPTV_RC horror=$HORROR_RC rest=$REST_RC grid=$GRID_RC monkey=$MONKEY_RC" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$GUIDE_RC" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_RC" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ]
+            # Maestro writes its per-step screenshots under ~/.maestro/tests/; copy
+            # them into the workspace so upload-artifact can pick them up (it does
+            # not expand ~ or $HOME in paths).
+            cp -r ~/.maestro/tests ./maestro-tests 2>/dev/null || true
+
+      - name: List produced reports
+        if: always()
+        run: ls -la maestro-*.xml window_dump_*.xml monkey.log 2>/dev/null; ls ~/.maestro/tests/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-results
+          path: |
+            maestro-*.xml
+            window_dump_*.xml
+            monkey.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-screenshots
+          path: maestro-tests
+          if-no-files-found: warn
+          retention-days: 14
+
+  robot-map:
+    name: "Robot map (model-free explorer)"
+    if: ${{ github.event_name == 'release' || inputs.run_robot_map }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Dispatch agent-testers.yml with map=robot (all Android personas, model-free)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_URL: "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
+        run: |
+          gh workflow run agent-testers.yml \
+            -f app_id=com.disel.launcher \
+            -f android_build="curl -L -o ${{ env.APK_FILE }} $APK_URL" \
+            -f apk_path="${{ env.APK_FILE }}" \
+            -f brief=briefs/disel-v39.md \
+            -f android_personas=all \
+            -f ios_personas=none \
+            -f map=robot
+          # The dispatched run takes a moment to appear; then wait for it.
+          sleep 20
+          RUN_ID=$(gh run list --workflow agent-testers.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "robot map run id: $RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run watch "$RUN_ID" --exit-status
+
+  gate-summary:
+    name: "Gate summary"
+    needs: [maestro, robot-map]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          {
+            echo "## Disel gate — ${{ env.APK_TAG }} / ${{ env.APK_FILE }}"
+            echo ""
+            echo "- Maestro flows + grid counts + Monkey: **${{ needs.maestro.result }}**"
+            echo "- Robot map (all Android personas, model-free): **${{ needs.robot-map.result }}**"
+            echo ""
+            echo "RED means fix, rebuild, re-run the gate. Never send a red build to Mostafa."
+            echo "Robot-map details are encrypted; collect them on the VM with: bash scripts/collect.sh <run id>"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
