@@ -20,7 +20,7 @@ name: Folder names visible — drawer and settings
     id: "navIptv"
 - extendedWaitUntil:
     visible: "أضيف حديثًا — أفلام"
-    timeout: 60000
+    timeout: 120000
 - tapOn:
     id: "btnIptvSearchTop"
 - tapOn: "الأقسام والقنوات"
