@@ -44,38 +44,42 @@ dismiss_anr_dialogs() {
   done
 }
 
-# The pre-flow dismiss is not enough: the dialog reappears MID-flow (gate
-# run 48103263667: the tap clears it — the log shows one tap per call — but
-# the launcher keeps ANRing and the dialog is back inside a flow's 120 s
-# wait, so all 5 clearState flows failed with the app visible behind it).
-# A background watchdog clears it whenever it appears, including mid-flow,
-# so Maestro's waits can proceed. Started after install, killed on exit.
-# It only taps when the dialog is present, when Maestro is blocked anyway,
-# so it cannot disturb a working flow. Uses its own dump file so it never
-# races the pre-flow dismiss.
-# Interval is 20 s, not 5 s: the watchdog's uiautomator dumps contend with
-# Maestro's driver for the accessibility framework, and in run 48107965062
-# the driver died at the 6th invocation (DeviceServerDiedException) with
-# the watchdog running at 5 s — correlation only, not proven, but a 20 s
-# interval still clears the dialog far inside Maestro's 60–420 s waits
-# while cutting the contention 4×. If the driver dies again, drop the
-# watchdog entirely and accept ANR flakiness.
-anr_watchdog() {
-  while true; do
-    adb shell uiautomator dump /sdcard/anr_wd.xml >/dev/null 2>&1
-    adb pull /sdcard/anr_wd.xml anr_wd.xml >/dev/null 2>&1
-    if grep -q "isn't responding" anr_wd.xml 2>/dev/null; then
-      echo "ANR watchdog — tapping Wait"
-      xy=$(sed -n 's/.*text="Wait"[^>]*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' anr_wd.xml | head -1)
-      if [ -n "$xy" ]; then
-        set -- $xy
-        adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
-      else
-        adb shell input tap 540 1350
-      fi
+# The pre-flow dismiss runs BETWEEN Maestro invocations, when Maestro's
+# driver is disconnected — so its uiautomator dumps are safe. (A background
+# watchdog that dumped CONCURRENTLY with a flow was tried in runs 9–10 and
+# REMOVED: Android allows only ONE UiAutomation connection, so the
+# watchdog's dumps died with "UiAutomationService already registered" and
+# in run 9 the collision killed Maestro's driver itself. Never dump while
+# a Maestro invocation is running.)
+# If the dialog survives 3 Wait taps it is a wedged launcher, not a
+# transient stall — tapping Wait again will not help (run 48113180851:
+# the dialog reappeared within seconds for 7+ minutes). Escalate to
+# restarting the launcher process itself, then verify it is gone.
+dismiss_anr_dialogs() {
+  local i xy
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/anr_check.xml >/dev/null 2>&1
+    adb pull /sdcard/anr_check.xml anr_check.xml >/dev/null 2>&1
+    if ! grep -q "isn't responding" anr_check.xml 2>/dev/null; then
+      return 0
     fi
-    sleep 20
+    echo "ANR dialog present — tapping Wait"
+    xy=$(sed -n 's/.*text="Wait"[^>]*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p' anr_check.xml | head -1)
+    if [ -n "$xy" ]; then
+      set -- $xy
+      adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
+    else
+      adb shell input tap 540 1350
+    fi
+    sleep 2
   done
+  adb shell uiautomator dump /sdcard/anr_check.xml >/dev/null 2>&1
+  adb pull /sdcard/anr_check.xml anr_check.xml >/dev/null 2>&1
+  if grep -q "isn't responding" anr_check.xml 2>/dev/null; then
+    echo "ANR dialog persistent — restarting the Pixel Launcher"
+    adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
+    sleep 3
+  fi
 }
 
 # One Maestro invocation per flow, so a stuck dialog (or any failure) in
@@ -88,9 +92,6 @@ run_flow() {
 }
 
 adb install -r -g "$APK_FILE"
-anr_watchdog &
-ANR_WD_PID=$!
-trap 'kill $ANR_WD_PID 2>/dev/null || true' EXIT
 
 # Guide flows (each starts from a clean state).
 run_flow maestro-coldstart-junit.xml maestro/cold-start.yaml; GUIDE_COLD=$?
