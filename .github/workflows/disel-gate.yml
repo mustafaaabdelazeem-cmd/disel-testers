@@ -73,47 +73,17 @@ jobs:
           ram-size: 4096M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            set +e
-            export PATH="$HOME/.maestro/bin:$PATH"
-            adb install -r -g "$APK_FILE"
-            # Batch 1 — guide flows (each starts from a clean state).
-            maestro test --format junit --output maestro-guide-junit.xml maestro/cold-start.yaml maestro/search-lupin.yaml maestro/episode-play-buttons.yaml maestro/theme-light.yaml maestro/bottom-nav.yaml
-            GUIDE_RC=$?
-            # Batch 2 — IPTV login + films grid. Ends on the films grid.
-            maestro test --format junit --output maestro-iptv-junit.xml -e IPTV_SERVER="${{ secrets.IPTV_SERVER }}" -e IPTV_USER="${{ secrets.IPTV_USER }}" -e IPTV_PASS="${{ secrets.IPTV_PASS }}" maestro/iptv-grid.yaml
-            IPTV_RC=$?
-            # Direct check for the 2-film grid bug: count poster cells in the
-            # live view hierarchy. A full grid binds many posterImg nodes; the
-            # bug shows exactly 2. (RecyclerView/grid only binds visible rows,
-            # so the bar is >2, not the full library size.)
-            adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
-            adb pull /sdcard/window_dump.xml window_dump_films.xml
-            FILMS_COUNT=$(grep -o 'resource-id="com.disel.launcher:id/posterImg"' window_dump_films.xml | wc -l)
-            echo "films-grid posterImg count: $FILMS_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
-            GRID_RC=0
-            if [ "$FILMS_COUNT" -le 2 ]; then echo "::error::films grid shows only $FILMS_COUNT posters (2-film bug)"; GRID_RC=1; fi
-            # Batch 3 — Horror folder grid. Ends on the Horror grid.
-            maestro test --format junit --output maestro-horror-junit.xml maestro/iptv-grid-horror.yaml
-            HORROR_RC=$?
-            adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
-            adb pull /sdcard/window_dump.xml window_dump_horror.xml
-            HORROR_COUNT=$(grep -o 'resource-id="com.disel.launcher:id/posterImg"' window_dump_horror.xml | wc -l)
-            echo "horror-grid posterImg count: $HORROR_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
-            if [ "$HORROR_COUNT" -le 2 ]; then echo "::error::horror grid shows only $HORROR_COUNT posters (2-film bug)"; GRID_RC=1; fi
-            # Batch 4 — folder names + CW double-tap. Ends on the player.
-            maestro test --format junit --output maestro-rest-junit.xml maestro/folder-names.yaml maestro/cw-double-tap.yaml
-            REST_RC=$?
-            # Layer 3 — Monkey stress on the same emulator (heavy pass: 4000 events).
-            adb shell monkey -p com.disel.launcher --throttle 200 -v 4000 > monkey.log 2>&1
-            MONKEY_RC=0
-            if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1; fi
-            echo "guide=$GUIDE_RC iptv=$IPTV_RC horror=$HORROR_RC rest=$REST_RC grid=$GRID_RC monkey=$MONKEY_RC" | tee -a "$GITHUB_STEP_SUMMARY"
-            [ "$GUIDE_RC" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_RC" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ]
-            # Maestro writes its per-step screenshots under ~/.maestro/tests/; copy
-            # them into the workspace so upload-artifact can pick them up (it does
-            # not expand ~ or $HOME in paths).
-            cp -r ~/.maestro/tests ./maestro-tests 2>/dev/null || true
+          # One script file, not an inline block: the runner executes each
+          # line of an inline script as a separate `sh -c`, so `set +e`
+          # and `$?` capture do not survive across lines — the first
+          # failing batch aborted the whole step in run 48065618578,
+          # skipping batches 2-4, the grid counts and Monkey.
+          # See maestro/run-gate.sh (IPTV secrets arrive via step env).
+          script: bash maestro/run-gate.sh
+        env:
+          IPTV_SERVER: ${{ secrets.IPTV_SERVER }}
+          IPTV_USER: ${{ secrets.IPTV_USER }}
+          IPTV_PASS: ${{ secrets.IPTV_PASS }}
 
       - name: List produced reports
         if: always()
