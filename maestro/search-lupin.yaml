@@ -9,16 +9,17 @@ name: Search Lupin — details and Watch now
 - launchApp:
     clearState: true
 # Fresh install starts on the onboarding platform picker («اختار اشتراكاتك»),
-# not Home. Save with no platforms picked, then leave the title picker
-# («اختار اللي يعجبك») via the bottom-nav Home tab.
+# not Home. Save with no platforms picked; the title picker
+# («اختار اللي يعجبك») is a dialog OVER Home, so «تخطّي» dismisses it
+# and reveals Home underneath (there is no bottom nav while it is up).
 - extendedWaitUntil:
     visible: "حفظ والبدء"
     timeout: 30000
 - tapOn: "حفظ والبدء"
 - extendedWaitUntil:
-    visible: "الرئيسية"
+    visible: "تخطّي"
     timeout: 30000
-- tapOn: "الرئيسية"
+- tapOn: "تخطّي"
 - extendedWaitUntil:
     visible: "رائج الآن"
     timeout: 60000
