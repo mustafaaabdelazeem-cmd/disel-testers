@@ -10,7 +10,8 @@ appId: com.disel.launcher
 name: IPTV Horror folder — grid is full
 ---
 - launchApp
-- tapOn: "IPTV"
+- tapOn:
+    id: "navIptv"
 - extendedWaitUntil:
     visible: "كل الأفلام"
     timeout: 60000
