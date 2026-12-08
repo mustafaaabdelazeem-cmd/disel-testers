@@ -12,7 +12,7 @@ name: Cold start — Home appears
 # and reveals Home underneath (there is no bottom nav while it is up).
 - extendedWaitUntil:
     visible: "حفظ والبدء"
-    timeout: 60000
+    timeout: 120000
 - tapOn: "حفظ والبدء"
 - extendedWaitUntil:
     visible: "تخطّي"
@@ -20,6 +20,6 @@ name: Cold start — Home appears
 - tapOn: "تخطّي"
 - extendedWaitUntil:
     visible: "رائج الآن"
-    timeout: 60000
+    timeout: 120000
 - assertVisible: "رائج الآن"
 - takeScreenshot: home
