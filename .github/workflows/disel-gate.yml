@@ -52,6 +52,7 @@ jobs:
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.maestro/bin:$PATH"
           maestro --version
 
       - name: Flows + counts + Monkey on emulator
@@ -108,7 +109,7 @@ jobs:
 
       - name: List produced reports
         if: always()
-        run: ls -la maestro-*.xml window_dump_*.xml monkey.log 2>/dev/null; ls ~/.maestro/tests/ 2>/dev/null || true
+        run: ls -la maestro-*.xml window_dump_*.xml monkey.log 2>/dev/null || true; ls ~/.maestro/tests/ 2>/dev/null || true
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -135,6 +136,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
+      - uses: actions/checkout@v4
+
       - name: Dispatch agent-testers.yml with map=robot (all Android personas, model-free)
         env:
           GH_TOKEN: ${{ github.token }}
