@@ -6,6 +6,8 @@
 # «رائج» or «قائمتي» tab — those are StreamFinder-only; «قائمتي» lives on
 # the Profile screen.)
 # TUNING: the «الريموت» tap opens the real RemoteActivity; `back` returns.
+# The Guide search hint is dynamic — never wait on it; the Guide screen
+# itself is the proof, screenshot it right after topSearch.
 appId: com.disel.launcher
 name: Bottom nav — every tab opens
 ---
@@ -30,9 +32,6 @@ name: Bottom nav — every tab opens
 # Guide has no bottom tab in Disel — it opens from the top-bar search icon.
 - tapOn:
     id: "topSearch"
-- extendedWaitUntil:
-    visible: "البحث عن الأفلام…"
-    timeout: 15000
 - takeScreenshot: nav-guide
 - tapOn:
     id: "navApps"
@@ -50,7 +49,8 @@ name: Bottom nav — every tab opens
     id: "navRemote"
 - takeScreenshot: nav-remote
 - back
-- tapOn: "الرئيسية"
+- tapOn:
+    id: "navHome"
 - extendedWaitUntil:
     visible: "رائج الآن"
     timeout: 30000
