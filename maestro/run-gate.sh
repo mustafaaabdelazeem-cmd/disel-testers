@@ -75,6 +75,10 @@ adb pull /sdcard/window_dump.xml window_dump_films.xml
 FILMS_COUNT=$(grep -o 'resource-id="com.disel.launcher:id/posterImg"' window_dump_films.xml | wc -l)
 echo "films-grid posterImg count: $FILMS_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
 GRID_RC=0
+# Guard against a false pass: the count is only meaningful on the films
+# grid screen itself (run 48074093878 counted 9 posters of the onboarding
+# title picker because the flow never left it). Fail loudly instead.
+if grep -q "اختار اللي يعجبك" window_dump_films.xml || ! grep -q "كل الأفلام" window_dump_films.xml; then echo "::error::films dump is not the films grid screen"; GRID_RC=1; fi
 if [ "$FILMS_COUNT" -le 2 ]; then echo "::error::films grid shows only $FILMS_COUNT posters (2-film bug)"; GRID_RC=1; fi
 
 # Horror folder grid. Ends on the Horror grid.
@@ -84,6 +88,8 @@ adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
 adb pull /sdcard/window_dump.xml window_dump_horror.xml
 HORROR_COUNT=$(grep -o 'resource-id="com.disel.launcher:id/posterImg"' window_dump_horror.xml | wc -l)
 echo "horror-grid posterImg count: $HORROR_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
+# Same screen guard as the films grid (see above).
+if grep -q "اختار اللي يعجبك" window_dump_horror.xml || ! grep -q "رعب" window_dump_horror.xml; then echo "::error::horror dump is not the Horror grid screen"; GRID_RC=1; fi
 if [ "$HORROR_COUNT" -le 2 ]; then echo "::error::horror grid shows only $HORROR_COUNT posters (2-film bug)"; GRID_RC=1; fi
 
 # Folder names + CW double-tap (same session, no clearState).
