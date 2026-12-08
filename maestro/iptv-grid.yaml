@@ -8,6 +8,8 @@
 # last screenshot; the workflow dumps the screen right after this flow.
 # TUNING: the field hints («رابط السيرفر» / «اسم المستخدم» / «كلمة السر») and
 # the «حفظ القايمة» button are the exact strings from the app source.
+# First login shows the folder picker («اختار الفولدرات») — the library does
+# NOT load until it is dismissed; «تخطي» keeps every folder visible.
 appId: com.disel.launcher
 name: IPTV library — films grid is full, not 2 films
 ---
@@ -40,6 +42,10 @@ name: IPTV library — films grid is full, not 2 films
 - tapOn: "كلمة السر"
 - inputText: ${IPTV_PASS}
 - tapOn: "حفظ القايمة"
+- extendedWaitUntil:
+    visible: "اختار الفولدرات"
+    timeout: 120000
+- tapOn: "تخطي"
 - extendedWaitUntil:
     visible: "كل الأفلام"
     timeout: 180000
