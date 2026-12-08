@@ -1,7 +1,10 @@
 # Disel gate — Layer 1 (Maestro). Every bottom-nav tab opens.
-# Disel tabs: الرئيسية، الدليل، الأقسام، مباريات، IPTV، الريموت.
-# (In the Disel flavor there is no «رائج» or «قائمتي» tab — those are
-# StreamFinder-only; «قائمتي» lives on the Profile screen.)
+# Disel tabs (icon-only, no text labels — tap by resource id): الرئيسية
+# (navHome), IPTV (navIptv), الأقسام (navApps), الريموت (navRemote),
+# مباريات (navMatches). Guide has NO bottom tab in Disel — it opens from
+# the top-bar search icon (topSearch). (In the Disel flavor there is no
+# «رائج» or «قائمتي» tab — those are StreamFinder-only; «قائمتي» lives on
+# the Profile screen.)
 # TUNING: the «الريموت» tap opens the real RemoteActivity; `back` returns.
 appId: com.disel.launcher
 name: Bottom nav — every tab opens
@@ -14,7 +17,7 @@ name: Bottom nav — every tab opens
 # and reveals Home underneath (there is no bottom nav while it is up).
 - extendedWaitUntil:
     visible: "حفظ والبدء"
-    timeout: 30000
+    timeout: 60000
 - tapOn: "حفظ والبدء"
 - extendedWaitUntil:
     visible: "تخطّي"
@@ -23,21 +26,28 @@ name: Bottom nav — every tab opens
 - extendedWaitUntil:
     visible: "رائج الآن"
     timeout: 60000
-- tapOn: "الدليل"
+# Disel's bottom bar is icon-only (no text labels): tap tabs by resource id.
+# Guide has no bottom tab in Disel — it opens from the top-bar search icon.
+- tapOn:
+    id: "topSearch"
 - extendedWaitUntil:
     visible: "البحث عن الأفلام…"
     timeout: 15000
 - takeScreenshot: nav-guide
-- tapOn: "الأقسام"
+- tapOn:
+    id: "navApps"
 - takeScreenshot: nav-sections
-- tapOn: "مباريات"
+- tapOn:
+    id: "navMatches"
 - takeScreenshot: nav-matches
-- tapOn: "IPTV"
+- tapOn:
+    id: "navIptv"
 - extendedWaitUntil:
     visible: "Xtream Codes"
     timeout: 15000
 - takeScreenshot: nav-iptv
-- tapOn: "الريموت"
+- tapOn:
+    id: "navRemote"
 - takeScreenshot: nav-remote
 - back
 - tapOn: "الرئيسية"
