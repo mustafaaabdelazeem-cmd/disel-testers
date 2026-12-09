@@ -64,3 +64,12 @@ name: Watch in IPTV — search & play from a title (library not loaded)
     visible: "جاري البحث في IPTV…"
     timeout: 30000
 - takeScreenshot: iptv-watch-searching
+# v46: end back on the IPTV home so the publish poll in run-gate.sh
+# can see the loaded-home marker when the library publishes (run 23:
+# the flow ended on the details page and the app later left the
+# foreground entirely, so the poll was blind). Optional: if the search
+# played the title, the player is up and there is no bottom nav to tap.
+- tapOn:
+    id: "navIptv"
+    optional: true
+- takeScreenshot: iptv-watch-back-home
