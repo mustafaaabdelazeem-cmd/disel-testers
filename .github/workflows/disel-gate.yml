@@ -37,7 +37,12 @@ jobs:
   maestro:
     name: "Maestro flows + grid counts + Monkey"
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # v43 P0: 90 -> 150. The IPTV publish poll alone can run ~50 min
+    # (panel throttling; trend ~40.5 min) on top of ~15 min of Monkey and
+    # the flows — the old 90 min budget no longer fits the worst case
+    # (run 20 took 56 min WITH the 40 min wait inside the flow; the poll
+    # moves that wait out of the flow but not out of the job).
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
 
