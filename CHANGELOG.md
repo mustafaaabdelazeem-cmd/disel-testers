@@ -1,5 +1,8 @@
 ## 44 (2026-12-09)
 
+- **Lazy IPTV folders + first-load progress**: the first Save load now streams categories within seconds (folders visible before the whole library loads) and shows «بحدّث القايمة…» then per-bucket «بحدّث … N%» progress; opening a folder mid-fetch shows its first items plus «جاري تحميل باقي الفولدر… N حتى الآن». Per-folder cache (`iptv_folder_*.json`) + categories cache (`iptv_categories.json`).
+- **Watch in IPTV (priority search)**: the title details page's IPTV button now searches when the library hasn't loaded yet — disk cache → in-memory snapshot → live Xtream stream of the priority bucket only (early exit) → M3U stream — and plays the first strong match, or offers up to 3 closest candidates.
+- **Gate harness (v44)**: Maestro now asserts the new fast behaviour (progress line, early folders, mid-fetch folder line, Watch-in-IPTV button + searching state) instead of only the full-publish wait; the publish poll budget is unchanged (50 x 60 s). Robot map launch fix: 15 → 40 polls (120 s), first start retried up to 3 times, dexopt pre-paid after install (layla/ravi failed to enter the app on runs 20+21).
 - **Gate-flow tuning rounds 10–19 synced**: the staging copy of the testers repo is now byte-identical to the repo the gate runs from — maestro flows `bottom-nav`, `cold-start`, `cw-double-tap`, `episode-play-buttons`, `folder-names`, `search-lupin`, `theme-light`, plus `results_public.pem` (repo-owned keypair) and this changelog.
 
 ## 43 (2026-12-09)
