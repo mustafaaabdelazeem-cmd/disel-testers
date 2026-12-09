@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+
+- **Gate P0 (v43)**: the IPTV grid check no longer waits 2400 s for the library marker. `maestro/iptv-grid.yaml` starts the fetch and ends with a screenshot; `maestro/run-gate.sh` polls (60 s cadence, ~50 min budget) for the library to publish, then runs the new `maestro/iptv-grid-films.yaml` (120 s marker wait) and gates the films/horror grids on visible title text instead of poster counts. Known runner limitation, unchanged: the panel-throttled fetch takes ~40 min on GitHub runners. Gate job timeout 150 min.
 - **`map=changes`** (Android, no model): the robot maps the new version, [scripts/map_diff.py](scripts/map_diff.py) lists the screens that are new, changed or not reached since the kept map (`traces/<app>/map.json`), and the kept traces of `replay_traces` replay once each: [docs/dashboard.md](docs/dashboard.md#only-what-changed).
 - **Cheaper agent runs**: every run uses the 5-minute prompt cache (`FORCE_PROMPT_CACHING_5M=1`) and sends only the four tools the agents may use (`--tools Bash,Read,Write,Edit`). Writing the cache was half the bill of the measured LocalSend runs: [docs/cheaper-models.md](docs/cheaper-models.md).
 - **`map=robot+haiku`** (Android): Claude Haiku tries the forms the robot could not pass, and your model is called only when Haiku opened no new screen. `map-stats.json` keeps both costs apart.
