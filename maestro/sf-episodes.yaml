@@ -1,0 +1,58 @@
+# StreamFinder gate — Layer 1 (Maestro). Series details: the seasons section
+# and the newest-episodes section must both render for Lupin, with episode
+# rows («S1 E1 …») visible.
+# VERIFIED vs StreamFinder source (2026-12-09): SF episode rows carry a red
+# ✓ watched-check, NOT Disel's play buttons (episodePlayRows is
+# Disel-only) — the screenshot is reviewed by Muse for the rows, their
+# checkmarks and any cut/overlapping text. «المواسم» falls back to the
+# catalog counts when live TMDB has no seasons; «أحدث الحلقات» needs the
+# live TMDB fetch (built-in default key), hence the 60 s wait.
+# The search box hint is DYNAMIC (it follows the active kind pill), so never
+# assert or tap the hint text: tap the box by id (etSearch) and type.
+# Results are sorted by rating, so «لوبين» sits below higher-rated hits:
+# scroll until it is visible instead of waiting for it on screen.
+appId: com.disel.streamfinder
+name: Series episodes — seasons and episode rows present
+---
+- launchApp:
+    clearState: true
+# Fresh install starts on the onboarding platform picker («اختار اشتراكاتك»),
+# not Home. Save with no platforms picked; the title picker
+# («اختار اللي يعجبك») is a dialog OVER Home, so «تخطّي» dismisses it
+# and reveals Home underneath (there is no bottom nav while it is up).
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+- tapOn:
+    id: "topSearch"
+- tapOn:
+    id: "etSearch"
+- inputText: "Lupin"
+- scrollUntilVisible:
+    element: "لوبين"
+    timeout: 30000
+    direction: DOWN
+- tapOn: "لوبين"
+- extendedWaitUntil:
+    visible: "شاهد الآن"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "المواسم"
+    timeout: 30000
+    direction: DOWN
+- assertVisible: "المواسم"
+- extendedWaitUntil:
+    visible: "أحدث الحلقات"
+    timeout: 60000
+- assertVisible: "أحدث الحلقات"
+- scroll
+- scroll
+- takeScreenshot: lupin-episodes
