@@ -1,3 +1,10 @@
+## 45 (2026-12-09)
+
+- **Auto-play REMOVED (Mostafa's reversal, 18:08)**: IPTV now opens onto the library, never onto a channel by itself — the one-shot `autoPlayLastChannelOnce` flag is gone from MainActivity + IptvFragment. The stale saved last channel (stuck on the "#### 4K ENTERTAINMENT CHANNELS ####" entry — proven by his A/B test) is cleared once on update via a flag-guarded `clearLastChannel()`.
+- **Posters (20-per-list)**: `showMoreLimit` 200 → 20 — only the first 20 posters of a list/folder fire loads; "show more" adds the next 20. Disk-cache fast path on the calling thread (a disk hit never queues behind network tasks); pool 4 → 8 threads; disk cap 50 → 200 MB; image timeouts 6 s/10 s → 4 s/6 s; text tile after a bounded 10 s wait (never grey indefinitely); chunk-arrival re-renders skipped while the visible poster page is unchanged; hero decode capped at 780 px. Panel-name prefix strip (`iptvCleanName`: `FR -`/`EN -`/`AM | …` prefixes, `[MULTI-SUB]` tags, bare years) shared by the catalog poster fallback, the Watch-in-IPTV matcher and the check-phase matcher.
+- **Watch in IPTV (bounded)**: search is now snapshot-first → 10 s bounded disk load → 60 s capped live stream → capped M3U, and always ends with play / candidate picker / not-found toast — never sits on «جاري البحث…» past ~80 s. Episode buttons: snapshot-first + 10 s bounded series lookup (they worked but were slow — the contended cache parse was the delay).
+- **Gate**: the watch flow is unchanged; its comment now notes the live leg is bounded at 60 s (v45).
+
 ## 44 (2026-12-09)
 
 - **Lazy IPTV folders + first-load progress**: the first Save load now streams categories within seconds (folders visible before the whole library loads) and shows «بحدّث القايمة…» then per-bucket «بحدّث … N%» progress; opening a folder mid-fetch shows its first items plus «جاري تحميل باقي الفولدر… N حتى الآن». Per-folder cache (`iptv_folder_*.json`) + categories cache (`iptv_categories.json`).
