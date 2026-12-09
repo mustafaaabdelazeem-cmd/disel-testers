@@ -12,7 +12,9 @@
 #   (d2) tapping it shows the searching state «جاري البحث في IPTV…».
 # What the gate does NOT assert (honest limit): the search OUTCOME.
 # The live leg streams the series bucket from the panel with early exit;
-# on the throttled runner that leg is unbounded (minutes), and the
+# on the throttled runner that leg is BOUNDED at 60 s (v45 — it used to
+# be unbounded, minutes, and a prefix-stripped name could never strongly
+# match, so the stream ran to the end of the bucket), and the
 # outcome branches three ways — plays, candidate picker
 # («أقرب النتائج في IPTV»), or not-found toast («مش موجود في الـ IPTV
 # بتاعك») — so no single wait can gate it without failing a correct
