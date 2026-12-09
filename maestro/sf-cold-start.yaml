@@ -1,0 +1,27 @@
+# StreamFinder gate — Layer 1 (Maestro). Cold start: the app must reach Home
+# with the hero + «رائج الآن» section. Catches a black screen, a crash, or
+# an ANR on launch. No account needed.
+# VERIFIED vs StreamFinder source (2026-12-09): fresh install starts on the
+# subs picker («اختار اشتراكاتك», btnSaveSubs = «حفظ والبدء»); Home then
+# shows the «اختار اللي يعجبك» taste picker as a dialog OVER Home, so
+# «تخطّي» dismisses it and reveals Home underneath. Trending header is
+# «رائج الآن في مصر» (trending_now) — Maestro matches the «رائج الآن»
+# substring, same as the Disel flows.
+appId: com.disel.streamfinder
+name: Cold start — Home appears
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+- assertVisible: "رائج الآن"
+- takeScreenshot: home
