@@ -1,0 +1,47 @@
+# StreamFinder gate — Layer 1 (Maestro). Platform world: pick a subscription,
+# then tap its icon in Home's «تطبيقاتي» row — its world must open with the
+# platform header, «حصريات <name>» and «افتح التطبيق».
+# VERIFIED vs StreamFinder source (2026-12-09):
+# - The Guide platform strip AND Home's «تطبيقاتي» row only show SUBSCRIBED
+#   platforms, so this flow picks Netflix in the onboarding subs picker
+#   first (platform cards carry the name as text, e.g. «Netflix»).
+# - openGuideForPlatform renders the world header (logo + platform name +
+#   title count + «افتح التطبيق» button) and then «حصريات <name>» right
+#   below it, near the top of the screen.
+appId: com.disel.streamfinder
+name: Platform world — Netflix world opens from My Apps
+---
+- launchApp:
+    clearState: true
+# Fresh install starts on the onboarding platform picker («اختار اشتراكاتك»).
+# Pick Netflix first — without a subscription there is no «تطبيقاتي» row
+# and no platform strip to tap.
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- scrollUntilVisible:
+    element: "Netflix"
+    timeout: 30000
+    direction: DOWN
+- tapOn: "Netflix"
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+- scrollUntilVisible:
+    element: "تطبيقاتي"
+    timeout: 30000
+    direction: DOWN
+- tapOn: "Netflix"
+- extendedWaitUntil:
+    visible: "حصريات Netflix"
+    timeout: 30000
+- assertVisible: "حصريات Netflix"
+- assertVisible: "افتح التطبيق"
+- takeScreenshot: platform-world
+- scroll
+- takeScreenshot: platform-world-sections
