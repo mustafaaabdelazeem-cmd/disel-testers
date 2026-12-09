@@ -1,0 +1,40 @@
+# Disel gate — Layer 1 (Maestro). Films grid AFTER the library published
+# (v43 P0 split — NEW file). This used to be the tail of iptv-grid.yaml,
+# behind one 2400 s marker wait that failed runs 18/19/20 by <1 min.
+# The publish wait now lives in run-gate.sh's poll loop; this flow only
+# proves the SAVED library shows immediately on re-open: the marker must
+# be visible within 120 s, because the poll already confirmed the library
+# published. If this 120 s wait fails, the library is not rendering on
+# re-open (an app problem), not a slow panel.
+# Runs after the poll in the same Maestro session — no clearState, so the
+# account and the loaded library carry over. Ends on the films grid — the
+# workflow dumps the screen right after this flow.
+# «كل الأفلام» is a section header BELOW «أضيف حديثًا» — one edge swipe
+# reveals it. Do NOT use scroll / scrollUntilVisible here: their swipes
+# start at screen center, which is the «أضيف حديثًا» poster row — the swipe
+# taps a poster and opens its details dialog instead (proven twice: runs
+# 48092794894 and 48097306374 both opened the Wildwood dialog). The edge
+# swipe at x=3% runs down the screen's left margin, outside the poster
+# grid, so it cannot tap anything. NOTE: Maestro's swipe takes "x%, y%"
+# STRINGS — a [x, y] list breaks its parser (run 48103263667: all 3 IPTV
+# flows failed to parse).
+appId: com.disel.launcher
+name: IPTV films grid — full, not 2 films (after library published)
+---
+- launchApp
+- tapOn:
+    id: "navIptv"
+- extendedWaitUntil:
+    visible: "أضيف حديثًا — أفلام"
+    timeout: 120000
+- swipe:
+    start: 3%, 83%
+    end: 3%, 21%
+- extendedWaitUntil:
+    visible: "كل الأفلام"
+    timeout: 15000
+- takeScreenshot: iptv-home-loaded
+- swipe:
+    start: 3%, 83%
+    end: 3%, 21%
+- takeScreenshot: films-grid
