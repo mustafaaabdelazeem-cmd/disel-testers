@@ -1,44 +1,46 @@
-# Disel gate — Layer 1 (Maestro). IPTV library load LAUNCHED (v43 P0 rework).
+# Disel gate — Layer 1 (Maestro). IPTV library load LAUNCHED (v44).
 # Needs the sacrificial IPTV account: secrets arrive as -e flags from GitHub
 # secrets (never in this file): IPTV_SERVER, IPTV_USER, IPTV_PASS.
 #
 # v43 DECOUPLING — this flow NO LONGER waits for the loaded library.
 # Runs 18/19/20 all went RED on one 2400 s block waiting for the marker
-# «أضيف حديثًا — أفلام»: the fetch takes ~40–40.8 min on runners while
+# «أضيف حديثًا — أفلام»: the fetch takes ~40–54 min on runners while
 # the wait expired ~1 min before the library published. The wait is NOT
 # raised again (standing decision since run 19). The grid check is now
 # decoupled from that wait:
 #   - THIS flow asserts only what happens FAST and is app-controlled:
 #     login works, the folder picker appears, «تخطي» dismisses it, the
-#     fetch starts. It ends with a screenshot and exits.
+#     fetch starts, the first-load progress line appears, folders are
+#     visible within seconds (from the small categories calls), and a
+#     folder opened mid-fetch shows its first items + the
+#     «جاري تحميل باقي الفولدر…» line. It ends with a screenshot and exits.
 #   - run-gate.sh then POLLS the hierarchy (60 s cadence, ~50 min budget)
 #     until the loaded-home marker appears — that is the publish arbiter.
 #   - iptv-grid-films.yaml then re-opens the IPTV tab and proves the
 #     SAVED library shows immediately (120 s marker wait) and the films
 #     grid is full; the workflow dumps the screen right after it.
-# The gate now asserts what the APP controls (launch steps, saved library
-# showing at once, grids full) — not the panel's throttled fetch time.
+# The gate now asserts what the APP controls (launch steps, progress,
+# folders early, saved library showing at once, grids full) — not the
+# panel's throttled fetch time.
+#
+# v44 (lazy folders): the Save load now calls fetchMergedLibraryDetailed
+# with fetchListener + lazyListener (the old listener=null path showed NO
+# progress line at all on first load — run 20's failure dump proved it).
+# The progress line starts as «بحدّث القايمة…» and advances per bucket
+# («بحدّث الأفلام… 62%») — this flow asserts the «بحدّث» prefix, which
+# covers both (Maestro text matching is contains-based). The folders
+# drawer lists categories from the streamed categories maps, so it is
+# populated seconds after open even while the big buckets stream.
 #
 # KNOWN RUNNER LIMITATION (not an app failure): the ~40 min fetch on
 # runners is the panel throttling datacenter IPs (~100 KB/s). Trend on
 # this panel, same account: 7m23s (run 10) → 10.5–11 (run 13) → 15–16
 # (run 14) → 21–22 (run 16) → 30–31 (run 18) → ~40.5 (run 19) →
 # ~40.5 (run 20, v42 — v42's parallel fetch did NOT move it: parallel
-# threads share the same throttled pipe). A poll timeout therefore means
-# "the library did not publish within budget on a throttled runner" until
-# the progress evidence says otherwise — see run-gate.sh.
-#
-# NOT asserted here (honest gap, run-20 evidence): the v42 one-line sync
-# progress («بحدّث … %») does NOT surface during this first Save load on
-# the gate — run 20's failure dump + screenshot (03:49, 40 min into the
-# load) show the login form with NO progress bar, NO progress line, NO
-# tvIptvLoading node at all. The Save load calls fetchMergedLibrary with
-# listener=null, so no interim bucket ever reaches the grid on this path
-# either; interim publish only happens on a background refresh with a
-# saved cache. The poll records any «بحدّث» text IF it appears (useful
-# data), but the gate does not fail on its absence. If v43 makes the
-# first load surface progress / interim buckets, this flow is where the
-# assertion belongs — do not re-add it without that app change.
+# threads share the same throttled pipe) → ~54 (run 21, v43). A poll
+# timeout therefore means "the library did not publish within budget
+# on a throttled runner" until the progress evidence says otherwise —
+# see run-gate.sh.
 #
 # TUNING: the field hints («رابط السيرفر» / «اسم المستخدم» / «كلمة السر») and
 # the «حفظ القايمة» button are the exact strings from the app source.
@@ -46,8 +48,9 @@
 # NOT load until it is dismissed; «تخطي» keeps every folder visible.
 # The categories fetch before the picker is slow on the emulator too —
 # give the picker 4 minutes.
-# The flow ends right after «تخطي» — do not add steps after the last
-# screenshot; the workflow polls the screen after this flow.
+# The flow ends back on the IPTV home (one Back from the folder grid) so
+# the publish poll in run-gate.sh can see the loaded-home marker when the
+# library publishes — do not add steps after the last screenshot.
 appId: com.disel.launcher
 name: IPTV library — login, folder picker, fetch launched
 ---
@@ -84,4 +87,39 @@ name: IPTV library — login, folder picker, fetch launched
     visible: "اختار الفولدرات"
     timeout: 240000
 - tapOn: "تخطي"
+# v44 (a/b): the first-load progress line is up already — the Save load
+# reports through the bus now, so «بحدّث…» is visible within seconds of
+# the picker dismissal, while the big buckets are still streaming.
+- extendedWaitUntil:
+    visible: "بحدّث"
+    timeout: 60000
+- takeScreenshot: iptv-progress-line
+# v44 (a): folders from the streamed categories — open the drawer and
+# prove it lists folders within seconds, not after the whole fetch.
+- tapOn:
+    id: "btnIptvSearchTop"
+- tapOn: "الأقسام والقنوات"
+- extendedWaitUntil:
+    visible: "Folders"
+    timeout: 60000
+- takeScreenshot: iptv-folders-early
+# v44 (c): open a folder mid-fetch — first items stream in and the
+# «جاري تحميل باقي الفولدر…» line says how many parsed so far.
+# Same drawer-search pattern as iptv-grid-horror.yaml (the drawer
+# search field auto-focuses; the keyboard covers the bottom half, so
+# filter instead of scrolling).
+- tapOn: "ابحث في الأقسام…"
+- inputText: "رعب"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "VOD | AR - أفلام اجنبي رعب"
+    timeout: 15000
+- tapOn: "VOD | AR - أفلام اجنبي رعب"
+- extendedWaitUntil:
+    visible: "جاري تحميل باقي الفولدر"
+    timeout: 120000
+- takeScreenshot: iptv-folder-mid-fetch
+# Back to the IPTV home so the publish poll (run-gate.sh) can see the
+# loaded-home marker when the library publishes.
+- pressKey: Back
 - takeScreenshot: iptv-fetch-started
