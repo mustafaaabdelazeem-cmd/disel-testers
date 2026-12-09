@@ -102,6 +102,19 @@ poll_iptv_library() {
     dismiss_anr_dialogs
     adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
     adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
+    # v46: the app must be in the FOREGROUND for the dump to see the
+    # marker (run 23: the final dump was the Android LAUNCHER home —
+    # the app had left the foreground entirely, so the poll could
+    # never see the marker even though the library had published by
+    # 18:04:59). If no node in the dump belongs to Disel, relaunch
+    # it and dump again before checking the marker.
+    if ! grep -q 'package="com.disel.launcher"' window_dump_poll.xml 2>/dev/null; then
+      echo "iptv poll: app not in foreground — relaunching" | tee -a "$GITHUB_STEP_SUMMARY"
+      adb shell am start -n com.disel.launcher/.MainActivity >/dev/null 2>&1
+      sleep 5
+      adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
+      adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
+    fi
     local prog
     prog=$(grep -o 'بحدّث[^"]*' window_dump_poll.xml 2>/dev/null | head -1)
     if [ -n "$prog" ] && [ "$prog" != "$seen" ]; then
