@@ -136,6 +136,7 @@ class Phone:
 
     def __init__(self, app_id):
         self.app_id = app_id
+        self.ever_seen = False  # set by restart(): whether the app ever foregrounded after the monkey launch
 
     def adb(self, *args, quiet=False):
         env = dict(os.environ, **({"ECR_SHIM_QUIET": "1"} if quiet else {}))
@@ -173,12 +174,19 @@ class Phone:
         for permission in re.findall(r"(android\.permission\.[A-Z_]+)", wanted.group(1) if wanted else ""):
             self.adb("shell", "pm", "grant", self.app_id, permission, quiet=True)
         self.adb("shell", "monkey", "-p", self.app_id, "-c", "android.intent.category.LAUNCHER", "1", quiet=True)
-        for _ in range(15):   # a first start can take a while (a splash screen, a JavaScript bundle to load)
+        ever_seen = False
+        for _ in range(40):   # a first start can take a while (a splash screen, a JavaScript bundle to load); 40 x 3 s = 120 s, matching Maestro's 120 s first-marker timeout
             time.sleep(3)
             self.adb("shell", "uiautomator", "dump", "/data/local/tmp/crawl.xml", quiet=True)
             packages, fields, controls = read_view(self.adb("exec-out", "cat", "/data/local/tmp/crawl.xml", quiet=True))
             if self.app_id in packages and (fields or controls):
+                ever_seen = True
                 break
+        # Keep monkey's verdict in the log: on a loaded emulator the app
+        # can take the whole 120 s to foreground (layla/ravi, gate runs
+        # 20+21, failed to enter the app twice with only 15 polls).
+        self.ever_seen = ever_seen
+        print(f"restart: app foregrounded after monkey launch: {ever_seen}")
 
 
 class Crawler:
@@ -340,8 +348,16 @@ class Crawler:
         return min(left, key=lambda s: len(s["path"])) if left else None
 
     def run(self):
-        self.start()
-        self.arrive()
+        # The first start can miss on a loaded emulator (layla/ravi,
+        # gate runs 20+21: "The app did not open on a screen of its
+        # own" twice in a row while Maestro cold start passed on the
+        # same build) — retry the start up to 3 times before calling
+        # it a critical failure. Each start() is a new map-NN folder.
+        for _attempt in range(3):
+            self.start()
+            self.arrive()
+            if self.here is not None:
+                break
         if self.here is None:
             self.issues.append({"title": "The app did not open on a screen of its own", "severity": "critical",
                                 "screens": [f"{self.folder.name}/{self.view['number']}"]})
