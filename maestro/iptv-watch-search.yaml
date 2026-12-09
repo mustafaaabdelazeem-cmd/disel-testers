@@ -1,0 +1,64 @@
+# Disel gate — Layer 1 (Maestro). Watch in IPTV — priority search (v44 NEW).
+# Runs right after iptv-grid.yaml in the SAME session (no clearState):
+# the IPTV account is saved and the fetch is still running, so the
+# library has NOT loaded yet — the details-page IPTV button must read
+# «ابحث وشغّل من IPTV» (cache miss), not «تشغيل من IPTV», and the tap
+# must start the priority search («جاري البحث في IPTV…»).
+#
+# What the gate asserts (fast, app-controlled):
+#   (d1) the button reads «ابحث وشغّل من IPTV» on a title whose library
+#        hasn't loaded (cache miss stays enabled in v44 — it no longer
+#        means "not in IPTV", it means "search live").
+#   (d2) tapping it shows the searching state «جاري البحث في IPTV…».
+# What the gate does NOT assert (honest limit): the search OUTCOME.
+# The live leg streams the series bucket from the panel with early exit;
+# on the throttled runner that leg is unbounded (minutes), and the
+# outcome branches three ways — plays, candidate picker
+# («أقرب النتائج في IPTV»), or not-found toast («مش موجود في الـ IPTV
+# بتاعك») — so no single wait can gate it without failing a correct
+# run. The screenshot after the tap records the state for the findings
+# report; the outcome is a device-test item (fast home network).
+#
+# TUNING: same search navigation as search-lupin.yaml (topSearch ->
+# etSearch -> type -> scroll to «لوبين» -> details). The IPTV button
+# sits next to «شاهد الآن»; scrollUntilVisible reaches it. The search
+# box hint is DYNAMIC — tap the box by id (etSearch) and type, never
+# assert the hint text.
+appId: com.disel.launcher
+name: Watch in IPTV — search & play from a title (library not loaded)
+---
+- launchApp
+# Same session as iptv-grid: no clearState, so the IPTV account and the
+# in-flight fetch carry over. Back on Home first.
+- tapOn:
+    id: "navHome"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+- tapOn:
+    id: "topSearch"
+- tapOn:
+    id: "etSearch"
+- inputText: "Lupin"
+- scrollUntilVisible:
+    element: "لوبين"
+    timeout: 30000
+    direction: DOWN
+- tapOn: "لوبين"
+- extendedWaitUntil:
+    visible: "شاهد الآن"
+    timeout: 30000
+# v44 (d1): cache miss — the button stays enabled and reads
+# «ابحث وشغّل من IPTV» instead of the old disabled state.
+- scrollUntilVisible:
+    element: "ابحث وشغّل من IPTV"
+    timeout: 30000
+    direction: DOWN
+- takeScreenshot: iptv-watch-button
+- tapOn: "ابحث وشغّل من IPTV"
+# v44 (d2): the tap starts the priority search — the button shows the
+# searching state while cache -> snapshot -> live stream run.
+- extendedWaitUntil:
+    visible: "جاري البحث في IPTV…"
+    timeout: 30000
+- takeScreenshot: iptv-watch-searching
