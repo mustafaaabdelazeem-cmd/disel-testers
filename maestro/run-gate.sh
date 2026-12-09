@@ -1,5 +1,5 @@
 #!/bin/bash
-# Disel gate — Maestro flows + poster-count checks + Monkey, run inside the
+# Disel gate — Maestro flows + grid checks + Monkey, run inside the
 # emulator step as ONE shell script.
 #
 # WHY A FILE, not an inline `script:` block: the android-emulator-runner
@@ -63,20 +63,74 @@ run_flow maestro-episodes-junit.xml maestro/episode-play-buttons.yaml; GUIDE_EP=
 run_flow maestro-theme-junit.xml maestro/theme-light.yaml; GUIDE_THEME=$?
 run_flow maestro-nav-junit.xml maestro/bottom-nav.yaml; GUIDE_NAV=$?
 
-# IPTV login + films grid. Ends on the films grid.
-run_flow maestro-iptv-junit.xml -e IPTV_SERVER="$IPTV_SERVER" -e IPTV_USER="$IPTV_USER" -e IPTV_PASS="$IPTV_PASS" maestro/iptv-grid.yaml; IPTV_RC=$?
+# IPTV login + fetch launch (v43 P0: the flow only LAUNCHES the fetch —
+# it no longer waits for the loaded library; see iptv-grid.yaml).
+run_flow maestro-iptv-junit.xml -e IPTV_SERVER="$IPTV_SERVER" -e IPTV_USER="$IPTV_USER" -e IPTV_PASS="$IPTV_PASS" maestro/iptv-grid.yaml; IPTV_FLOW_RC=$?
 
-# Direct check for the 2-film grid bug: count poster cells in the
-# live view hierarchy. A full grid binds many poster cells; the
-# bug shows exactly 2. (RecyclerView/grid only binds visible rows,
-# so the bar is >2, not the full library size.)
-# Poster counting (round 11): the old check grepped the posterImg
-# resource-id, but dumped poster ImageViews carry EMPTY resource-ids,
-# so it read 0 on a FULL grid (run 13 horror dump: 8 posters visible,
-# count 0). Count poster-SIZED ImageViews instead: on the 1080x2400
-# emulator the grid is 2 columns and each poster cell is 488px wide
-# (partial rows can be as short as ~130px tall, so the height bar is
-# low); nav icons are <=84px wide and a wide hero banner is >600px,
+# --- v43 P0: decoupled IPTV publish poll (replaces the single 2400 s
+# Maestro marker wait that failed runs 18/19/20 by <1 min) ---
+# KNOWN RUNNER LIMITATION, not an app failure: the fetch takes ~40 min
+# on runners because the panel throttles datacenter IPs (~100 KB/s).
+# Trend on this panel, same account: 7m23s (run 10) -> 10.5-11 (run 13)
+# -> 15-16 (run 14) -> 21-22 (run 16) -> 30-31 (run 18) -> ~40.5
+# (run 19) -> ~40.5 (run 20, v42 — v42's parallel fetch did NOT move
+# it: parallel threads share the same throttled pipe). Do NOT raise the
+# budget again to chase it — the poll is the arbiter, and a timeout here
+# means "did not publish within budget on a throttled runner" until the
+# progress evidence says otherwise.
+# The poll asserts what the APP controls only indirectly (the marker
+# appears) — the launch steps above are the app-controlled assertions.
+# It ALSO records the sync progress line («بحدّث … %») whenever it
+# appears in a dump — informational only, NOT a gate: run 20's failure
+# dump + screenshot show NO progress line during the first Save load
+# (the Save load calls fetchMergedLibrary with listener=null), so its
+# absence proves nothing about the app on this path.
+POLL_BUDGET_ITERS=50   # 50 x ~60 s = ~50 min of polling
+POLL_EVERY_S=60
+poll_iptv_library() {
+  local i=0 seen=""
+  while [ "$i" -lt "$POLL_BUDGET_ITERS" ]; do
+    dismiss_anr_dialogs
+    adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
+    adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
+    local prog
+    prog=$(grep -o 'بحدّث[^"]*' window_dump_poll.xml 2>/dev/null | head -1)
+    if [ -n "$prog" ] && [ "$prog" != "$seen" ]; then
+      seen="$prog"
+      echo "iptv poll: progress line: $prog" | tee -a "$GITHUB_STEP_SUMMARY"
+    fi
+    if grep -q "أضيف حديثًا — أفلام" window_dump_poll.xml 2>/dev/null; then
+      echo "iptv poll: library published after ~$((i * POLL_EVERY_S))s of polling" | tee -a "$GITHUB_STEP_SUMMARY"
+      return 0
+    fi
+    i=$((i + 1))
+    sleep "$POLL_EVERY_S"
+  done
+  echo "::error::IPTV library did not publish within ~$((POLL_BUDGET_ITERS * POLL_EVERY_S))s of polling — known runner limitation (panel throttling of datacenter IPs; trend ~40.5 min, flat since run 19), not necessarily an app failure; check the poll progress lines above and the Maestro log to tell them apart" | tee -a "$GITHUB_STEP_SUMMARY"
+  return 1
+}
+IPTV_RC=0
+[ "$IPTV_FLOW_RC" -eq 0 ] || IPTV_RC=1
+poll_iptv_library; [ "$?" -eq 0 ] || IPTV_RC=1
+
+# Direct check for the 2-film grid bug (v43 P0: title-text evidence).
+# A film/series cell renders its title as a TextView ("NAME - YYYY");
+# the bug shows exactly 2 cells. (The old poster-image resource-id grep
+# read 0 on FULL grids — dumped poster nodes carry empty resource-ids. Round
+# 11 replaced it with a poster-bounds ImageView count, which DOES separate
+# full from empty on the run-20 dumps (horror 8 vs login-form 1) — but
+# bounds are layout-fragile: a column-width change breaks the filter
+# silently. Title text is the real evidence the run-20 findings point
+# at: the horror dump carries 6 year-suffixed titles as text, the
+# login-form dump 0. The bounds count stays below as a recorded
+# secondary signal, NOT a gate.)
+# Poster counting (round 11, kept as secondary signal only): the old check
+# grepped the poster-image resource-id, but dumped poster ImageViews carry
+# EMPTY resource-ids, so it read 0 on a FULL grid (run 13 horror dump: 8
+# posters visible, count 0). Count poster-SIZED ImageViews instead: on
+# the 1080x2400 emulator the grid is 2 columns and each poster cell is
+# 488px wide (partial rows can be as short as ~130px tall, so the height
+# bar is low); nav icons are <=84px wide and a wide hero banner is >600px,
 # so neither can inflate the count. A bare login-form screen has one
 # 394x236 logo image that also counts — it still fails the >2 bar,
 # as it should (the grid is not showing there).
@@ -85,25 +139,47 @@ count_poster_images() {
     | grep -o 'bounds="\[[0-9,]*\]\[[0-9,]*\]"' \
     | awk -F'[^0-9]+' '{w=$4-$2; h=$5-$3; if (w>=300 && w<=600 && h>=100) n++} END {print n+0}'
 }
-dismiss_anr_dialogs
-adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
-adb pull /sdcard/window_dump.xml window_dump_films.xml
-FILMS_COUNT=$(count_poster_images window_dump_films.xml)
-echo "films-grid poster count: $FILMS_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
+count_grid_titles() {
+  grep -o 'text="[^"]* - \(19\|20\)[0-9][0-9]"' "$1" | wc -l
+}
+
+# Films grid. Only runs once the poll confirmed the library published —
+# a dump taken before publish is the login form, and checking it would
+# repeat the runs 18/19/20 artifact (a publish failure misread as a
+# 2-film verdict). The films flow re-opens the IPTV tab and proves the
+# SAVED library shows immediately (120 s marker wait). Ends on the films
+# grid — the workflow dumps the screen right after this flow.
 GRID_RC=0
-# Guard against a false pass: the count is only meaningful on the films
-# grid screen itself (run 48074093878 counted 9 posters of the onboarding
-# title picker because the flow never left it). Fail loudly instead.
-if grep -q "اختار اللي يعجبك" window_dump_films.xml || ! grep -q "كل الأفلام" window_dump_films.xml; then echo "::error::films dump is not the films grid screen"; GRID_RC=1; fi
-if [ "$FILMS_COUNT" -le 2 ]; then echo "::error::films grid shows only $FILMS_COUNT posters (2-film bug)"; GRID_RC=1; fi
+if [ "$IPTV_RC" -eq 0 ]; then
+  run_flow maestro-iptv-films-junit.xml maestro/iptv-grid-films.yaml; FILMS_RC=$?
+  [ "$FILMS_RC" -eq 0 ] || IPTV_RC=1
+  dismiss_anr_dialogs
+  adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
+  adb pull /sdcard/window_dump.xml window_dump_films.xml
+  FILMS_TITLES=$(count_grid_titles window_dump_films.xml)
+  FILMS_POSTERS=$(count_poster_images window_dump_films.xml)
+  echo "films-grid titled cells: $FILMS_TITLES (poster-sized images: $FILMS_POSTERS)" | tee -a "$GITHUB_STEP_SUMMARY"
+  # Guard against a false pass: the count is only meaningful on the films
+  # grid screen itself (run 48074093878 counted 9 posters of the onboarding
+  # title picker because the flow never left it). Fail loudly instead.
+  # The login-form guard is the runs 18/19/20 artifact: a dump of the Xtream
+  # login form means the library has NOT published — that is a publish
+  # failure, not a 2-film verdict, so it gets its own message.
+  if grep -q "اختار اللي يعجبك" window_dump_films.xml || ! grep -q "كل الأفلام" window_dump_films.xml; then echo "::error::films dump is not the films grid screen"; GRID_RC=1; fi
+  if grep -q "Xtream Codes" window_dump_films.xml; then echo "::error::films dump is the IPTV login form — the library has not published yet (not a 2-film verdict)"; GRID_RC=1; fi
+  if [ "$FILMS_TITLES" -le 2 ]; then echo "::error::films grid shows only $FILMS_TITLES titled cells (2-film bug)"; GRID_RC=1; fi
+else
+  echo "::error::films grid check skipped — IPTV library never published (see poll above)"; GRID_RC=1
+fi
 
 # Horror folder grid. Ends on the Horror grid.
 run_flow maestro-horror-junit.xml maestro/iptv-grid-horror.yaml; HORROR_RC=$?
 dismiss_anr_dialogs
 adb shell uiautomator dump /sdcard/window_dump.xml >/dev/null
 adb pull /sdcard/window_dump.xml window_dump_horror.xml
-HORROR_COUNT=$(count_poster_images window_dump_horror.xml)
-echo "horror-grid poster count: $HORROR_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
+HORROR_TITLES=$(count_grid_titles window_dump_horror.xml)
+HORROR_POSTERS=$(count_poster_images window_dump_horror.xml)
+echo "horror-grid titled cells: $HORROR_TITLES (poster-sized images: $HORROR_POSTERS)" | tee -a "$GITHUB_STEP_SUMMARY"
 # Horror screen guard (round 12): NO text guard here. The folder's display
 # name ("VOD | AR - أفلام اجنبي رعب") never appears on the grid screen —
 # it shows only film titles (run 14: the old "رعب" grep failed on full
@@ -111,7 +187,8 @@ echo "horror-grid poster count: $HORROR_COUNT" | tee -a "$GITHUB_STEP_SUMMARY"
 # below + the count>2 check; the films guard ("كل الأفلام" must be
 # present) is correct and stays.
 if grep -q "اختار اللي يعجبك" window_dump_horror.xml; then echo "::error::horror dump is not the Horror grid screen"; GRID_RC=1; fi
-if [ "$HORROR_COUNT" -le 2 ]; then echo "::error::horror grid shows only $HORROR_COUNT posters (2-film bug)"; GRID_RC=1; fi
+if grep -q "Xtream Codes" window_dump_horror.xml; then echo "::error::horror dump is the IPTV login form — the library has not published yet (not a 2-film verdict)"; GRID_RC=1; fi
+if [ "$HORROR_TITLES" -le 2 ]; then echo "::error::horror grid shows only $HORROR_TITLES titled cells (2-film bug)"; GRID_RC=1; fi
 
 # Folder names + CW double-tap (same session, no clearState).
 run_flow maestro-folder-junit.xml maestro/folder-names.yaml; REST_FOLDER=$?
