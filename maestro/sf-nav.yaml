@@ -1,0 +1,74 @@
+# StreamFinder gate — Layer 1 (Maestro). Every bottom-nav tab opens, plus
+# the Guide via the top search icon.
+# VERIFIED vs StreamFinder source (2026-12-09): the SF pill nav is 5 items,
+# icon-only, no text labels — tap by resource id: Home (navHome), Movies
+# (navSfMovies), Series (navSfSeries), My List (navMyList), Matches
+# (navMatches). CORRECTION to the brief: there is NO literal «الدليل» tab
+# in the pill — navGuide is a gone shim in this flavor. The Guide IS the
+# Movies/Series tabs (they open GuideFragment via openGuideForAll with a
+# kind focus) and the top-bar search icon (openGuideSearch). The Guide
+# screen is identified by its static header «ترند كل تطبيق».
+# My List on a fresh install shows the empty state «قائمتك فاضية — دوس + على
+# أي عمل عشان تضيفه» (mylist_empty).
+# First Matches open shows the favourites picker («الفرق والبطولات المفضلة»)
+# — dismiss it with «إلغاء» before tapping the next tab.
+appId: com.disel.streamfinder
+name: Bottom nav — every tab opens
+---
+- launchApp:
+    clearState: true
+# Fresh install starts on the onboarding platform picker («اختار اشتراكاتك»),
+# not Home. Save with no platforms picked; the title picker
+# («اختار اللي يعجبك») is a dialog OVER Home, so «تخطّي» dismisses it
+# and reveals Home underneath (there is no bottom nav while it is up).
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+# Movies tab opens the Guide with a films focus.
+- tapOn:
+    id: "navSfMovies"
+- extendedWaitUntil:
+    visible: "ترند كل تطبيق"
+    timeout: 30000
+- takeScreenshot: nav-movies
+# Series tab opens the Guide with a series focus.
+- tapOn:
+    id: "navSfSeries"
+- extendedWaitUntil:
+    visible: "ترند كل تطبيق"
+    timeout: 15000
+- takeScreenshot: nav-series
+# My List tab: fresh install shows the empty state.
+- tapOn:
+    id: "navMyList"
+- extendedWaitUntil:
+    visible: "قائمتك فاضية"
+    timeout: 15000
+- assertVisible: "قائمتك فاضية"
+- takeScreenshot: nav-mylist
+# Matches tab: first open shows the favourites picker — dismiss it.
+- tapOn:
+    id: "navMatches"
+- takeScreenshot: nav-matches
+- tapOn: "إلغاء"
+# Guide search via the top-bar search icon.
+- tapOn:
+    id: "topSearch"
+- extendedWaitUntil:
+    visible: "ترند كل تطبيق"
+    timeout: 15000
+- takeScreenshot: nav-guide
+- tapOn:
+    id: "navHome"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- takeScreenshot: nav-home
