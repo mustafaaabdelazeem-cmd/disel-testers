@@ -67,6 +67,13 @@ run_flow maestro-nav-junit.xml maestro/bottom-nav.yaml; GUIDE_NAV=$?
 # it no longer waits for the loaded library; see iptv-grid.yaml).
 run_flow maestro-iptv-junit.xml -e IPTV_SERVER="$IPTV_SERVER" -e IPTV_USER="$IPTV_USER" -e IPTV_PASS="$IPTV_PASS" maestro/iptv-grid.yaml; IPTV_FLOW_RC=$?
 
+# v44 (d): Watch in IPTV — same session, library not loaded yet: the
+# details-page IPTV button must read «ابحث وشغّل من IPTV» and the tap
+# must reach the searching state (see iptv-watch-search.yaml). The
+# search OUTCOME is not gated (the live leg is unbounded on the
+# throttled runner); the screenshot is reviewed in the findings report.
+run_flow maestro-iptv-watch-junit.xml maestro/iptv-watch-search.yaml; IPTV_WATCH_RC=$?
+
 # --- v43 P0: decoupled IPTV publish poll (replaces the single 2400 s
 # Maestro marker wait that failed runs 18/19/20 by <1 min) ---
 # KNOWN RUNNER LIMITATION, not an app failure: the fetch takes ~40 min
@@ -81,10 +88,12 @@ run_flow maestro-iptv-junit.xml -e IPTV_SERVER="$IPTV_SERVER" -e IPTV_USER="$IPT
 # The poll asserts what the APP controls only indirectly (the marker
 # appears) — the launch steps above are the app-controlled assertions.
 # It ALSO records the sync progress line («بحدّث … %») whenever it
-# appears in a dump — informational only, NOT a gate: run 20's failure
-# dump + screenshot show NO progress line during the first Save load
-# (the Save load calls fetchMergedLibrary with listener=null), so its
-# absence proves nothing about the app on this path.
+# appears in a dump — informational only, NOT a gate. v44: the first
+# Save load now reports progress (fetchMergedLibraryDetailed with
+# fetchListener + lazyListener), so the line is EXPECTED on this path
+# — its absence on a v44 run is worth a note in the findings, but the
+# poll still does not fail on it (the line is per-bucket and the dump
+# cadence can miss a transient line).
 POLL_BUDGET_ITERS=50   # 50 x ~60 s = ~50 min of polling
 POLL_EVERY_S=60
 poll_iptv_library() {
@@ -200,7 +209,7 @@ adb shell monkey -p com.disel.launcher --throttle 200 -v 4000 > monkey.log 2>&1
 MONKEY_RC=0
 if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1; fi
 
-echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC" | tee -a "$GITHUB_STEP_SUMMARY"
+echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC watch=$IPTV_WATCH_RC" | tee -a "$GITHUB_STEP_SUMMARY"
 
 # Maestro writes its per-step screenshots under ~/.maestro/tests/; copy
 # them into the workspace so upload-artifact can pick them up (it does
@@ -208,4 +217,4 @@ echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUID
 # are uploaded even when the gate is RED.
 cp -r ~/.maestro/tests ./maestro-tests 2>/dev/null || true
 
-[ "$GUIDE_COLD" -eq 0 ] && [ "$GUIDE_SEARCH" -eq 0 ] && [ "$GUIDE_EP" -eq 0 ] && [ "$GUIDE_THEME" -eq 0 ] && [ "$GUIDE_NAV" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_FOLDER" -eq 0 ] && [ "$REST_CW" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ]
+[ "$GUIDE_COLD" -eq 0 ] && [ "$GUIDE_SEARCH" -eq 0 ] && [ "$GUIDE_EP" -eq 0 ] && [ "$GUIDE_THEME" -eq 0 ] && [ "$GUIDE_NAV" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_FOLDER" -eq 0 ] && [ "$REST_CW" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ] && [ "$IPTV_WATCH_RC" -eq 0 ]
