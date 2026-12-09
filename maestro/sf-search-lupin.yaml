@@ -1,0 +1,66 @@
+# StreamFinder gate — Layer 1 (Maestro). Search «Lupin» -> details page must
+# KEEP seasons and episodes — the known live-TMDB-search case (a synthetic
+# Title built from a live TMDB hit used to arrive without seasons/episodes/
+# tmdbId, so the details page treated the series as a film).
+# VERIFIED vs StreamFinder source (2026-12-09):
+# - Guide opens from the top-bar search icon (topSearch) in SF, same id as
+#   Disel; the search box is etSearch and its hint is DYNAMIC (follows the
+#   active kind pill), so never assert or tap the hint text.
+# - Results are sorted by rating, so «لوبين» sits below higher-rated hits:
+#   scroll until it is visible instead of waiting for it on screen.
+# - SF has NO red «شاهد الآن» button on the details page — that button is
+#   Disel-only (TitleDetailsFragment @FLAVOR-DISEL-ONLY). In SF «شاهد الآن»
+#   is the SECTION title (quality chips + platform logo rows), so it is
+#   asserted, never tapped.
+# - «المواسم» is a REAL assertion: renderSeasons() hides the whole section
+#   when there is nothing to show, and falls back to the catalog counts
+#   («N مواسم • N حلقة») when live TMDB has no seasons — so it renders
+#   for a catalog series even if the live fetch is slow.
+# - «أحدث الحلقات» needs the live TMDB fetch (built-in default key), so it
+#   gets a 60 s wait; if it never appears, the episodes leg of the bug is
+#   still open.
+appId: com.disel.streamfinder
+name: Search Lupin — details keeps seasons and episodes
+---
+- launchApp:
+    clearState: true
+# Fresh install starts on the onboarding platform picker («اختار اشتراكاتك»),
+# not Home. Save with no platforms picked; the title picker
+# («اختار اللي يعجبك») is a dialog OVER Home, so «تخطّي» dismisses it
+# and reveals Home underneath (there is no bottom nav while it is up).
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+- tapOn:
+    id: "topSearch"
+- tapOn:
+    id: "etSearch"
+- inputText: "Lupin"
+- scrollUntilVisible:
+    element: "لوبين"
+    timeout: 30000
+    direction: DOWN
+- tapOn: "لوبين"
+- extendedWaitUntil:
+    visible: "شاهد الآن"
+    timeout: 30000
+- assertVisible: "شاهد الآن"
+- takeScreenshot: lupin-details
+- scrollUntilVisible:
+    element: "المواسم"
+    timeout: 30000
+    direction: DOWN
+- assertVisible: "المواسم"
+- extendedWaitUntil:
+    visible: "أحدث الحلقات"
+    timeout: 60000
+- assertVisible: "أحدث الحلقات"
+- takeScreenshot: lupin-seasons-episodes
