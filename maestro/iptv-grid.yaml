@@ -14,9 +14,10 @@
 # The library is big on this panel (~244k items) — loading takes ~7–22 minutes
 # after «تخطي» on the emulator (v40 run 48142707931: ~7m23s; run 13
 # 48153012045: ~10.5–11 min; run 14 48163373766/48163364613: ~15–16 min;
-# run 16 48178099302: ~21–22 min — rising trend, likely panel throttling
+# run 16 48178099302: ~21–22 min; run 18 48188970538: ~30–31 min (missed
+# the 30-min wait by ~1 min) — rising trend, likely panel throttling
 # of datacenter IPs), so wait for
-# «أضيف حديثًا — أفلام» (the loaded-home marker) with a 30-minute timeout.
+# «أضيف حديثًا — أفلام» (the loaded-home marker) with a 40-minute timeout.
 # The categories fetch before the picker is slow on the emulator too —
 # give the picker 4 minutes.
 # «كل الأفلام» is a section header BELOW «أضيف حديثًا» — one edge swipe
@@ -66,7 +67,7 @@ name: IPTV library — films grid is full, not 2 films
 - tapOn: "تخطي"
 - extendedWaitUntil:
     visible: "أضيف حديثًا — أفلام"
-    timeout: 1800000
+    timeout: 2400000
 - swipe:
     start: 3%, 83%
     end: 3%, 21%
