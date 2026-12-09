@@ -1,3 +1,11 @@
+## 46 (2026-12-09)
+
+- **Watch in IPTV CHECK phase (the v45 miss)**: the big button's check no longer calls the unbounded `PlayHelper.findIptvItem` — it resolves from the live snapshot first (`findInSnapshot`: films via `findFilmInSnapshot`, series via `findSeriesInSnapshot`), then a 10 s bounded disk lookup (`findBounded`). The label now always leaves «جاري فحص الـ IPTV…» in bounded time; a timeout falls back to the «ابحث وشغّل من IPTV» label (still enabled — the tap runs the priority search). Episode buttons still use the v45 snapshot-first helpers.
+- **Grid titles (v45 regression)**: grid cells show the cleaned name WITH the year restored (`iptvDisplayName`: "The Last House - 2024"); `iptvYearOf` now reads bare panel years (" - YYYY"), not only parenthesised ones; the separate year node under the grid name is gone (it would duplicate the year). Matching still uses the stripped name.
+- **First-load progress (v44 carry-over)**: a Save load hides the entry form (GONE) + dismisses the keyboard the moment the load starts, so the «بحدّث…» progress line is above the fold and visible.
+- **Gate harness**: CW flow taps the screen centre to reveal the auto-hidden control bar before asserting; the watch flow returns to the IPTV home (navIptv) so the publish poll dumps the right page; the poll relaunches the app if it left the foreground (run 23: the final dump was the Android LAUNCHER home even though the library had published). Poll budget unchanged (50 x 60 s).
+- **Robot map**: x86_64 LibVLC natives vendored (same official libvlc-all 3.7.8 AAR as the arm64 trio — MD5s verified) and packed into the APK as `lib/x86_64/`, so the APK installs on x86_64 emulators without ARM translation (layla API 33 / ravi API 29: `INSTALL_FAILED_NO_MATCHING_ABIS`).
+
 ## 45 (2026-12-09)
 
 - **Auto-play REMOVED (Mostafa's reversal, 18:08)**: IPTV now opens onto the library, never onto a channel by itself — the one-shot `autoPlayLastChannelOnce` flag is gone from MainActivity + IptvFragment. The stale saved last channel (stuck on the "#### 4K ENTERTAINMENT CHANNELS ####" entry — proven by his A/B test) is cleared once on update via a flag-guarded `clearLastChannel()`.
