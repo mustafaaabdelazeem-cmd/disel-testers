@@ -63,6 +63,13 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
 - tapOn:
     text: "Got it"
     optional: true
+# v46: the control bar auto-hides a few seconds after playback starts —
+# tap the screen centre to reveal it before asserting its labels (run
+# 23: the film was playing fullscreen but the bar was already hidden,
+# so the 120 s assert waited on a bar that was gone — a harness flake,
+# not an app regression).
+- tapOn:
+    point: "50%, 50%"
 - extendedWaitUntil:
     visible: "AUDIO & SUBTITLES"
     timeout: 120000
