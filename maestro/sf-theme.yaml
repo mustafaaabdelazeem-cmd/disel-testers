@@ -1,0 +1,59 @@
+# StreamFinder gate — Layer 1 (Maestro). Theme light then dark, via the
+# header sun toggle. Maestro cannot assert colours, so the screenshots are
+# reviewed by Muse (Home + Settings in each mode). Ends on Dark, the app
+# default.
+# VERIFIED vs StreamFinder source (2026-12-09):
+# - The header sun (id headerThemeSun, contentDescription «تبديل فاتح /
+#   داكن») toggles light/dark directly (MainActivity.toggleAppTheme).
+#   The Settings theme control is NOT a picker dialog: it is a card with
+#   three icon buttons (System / Light / Dark, contentDescriptions
+#   «يتبع الجهاز» / «فاتح» / «داكن»), so tapping «فاتح»/«داكن» as TEXT
+#   would not work — and a text assert on «فاتح» cannot prove the mode
+#   either, because the icon buttons carry «فاتح» as contentDescription
+#   in BOTH themes. The Settings visit below only asserts the «وضع المظهر»
+#   label is present; the mode itself is proven by the screenshots.
+# - Toggling recreates the activity, so re-wait for «رائج الآن» after
+#   every toggle.
+appId: com.disel.streamfinder
+name: Theme light then dark — screenshots for colour review
+---
+- launchApp:
+    clearState: true
+# Fresh install starts on the onboarding platform picker («اختار اشتراكاتك»),
+# not Home. Save with no platforms picked; the title picker
+# («اختار اللي يعجبك») is a dialog OVER Home, so «تخطّي» dismisses it
+# and reveals Home underneath (there is no bottom nav while it is up).
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+- takeScreenshot: home-dark
+- tapOn:
+    id: "headerThemeSun"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- takeScreenshot: home-light
+- tapOn:
+    id: "topSettings"
+- extendedWaitUntil:
+    visible: "وضع المظهر"
+    timeout: 15000
+- takeScreenshot: settings-light
+- back
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- tapOn:
+    id: "headerThemeSun"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- takeScreenshot: home-dark-after
