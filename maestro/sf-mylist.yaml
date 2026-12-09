@@ -1,0 +1,104 @@
+# StreamFinder gate — Layer 1 (Maestro). My List: hero add (persistent red
+# ✓), presence in My List, and a deterministic add/remove round-trip.
+# VERIFIED vs StreamFinder source (2026-12-09):
+# - Hero «+» button (btnMyListHero) reflects the CURRENT hero's list state
+#   on every render: «+» when not in My List, red «✓» when it is
+#   (refreshHeroMyListBtn). The assert right after the tap is synchronous
+#   and deterministic.
+# - The details-page «قائمة المشاهدة» option button carries a «✓✓» TextView
+#   that is VISIBLE only while the title is in My List (doubleCheck) — so
+#   assertVisible / assertNotVisible «✓✓» is a deterministic state read,
+#   no toast timing involved.
+# - The round-trip title is Wednesday (2022): it can NEVER be the hero
+#   title added in step 1 — hero series are buzzTop (year >= 2024 only)
+#   plus the 5 pinned series (Lupin, 12 12 12, Prison Break, Breaking Bad,
+#   Peaky Blinders). So its pre-state (not in the list) is certain, and
+#   the add/remove asserts cannot collide with the hero add.
+# - The hero-persist screenshot after returning Home is VISUAL ONLY, not
+#   hard-asserted: the hero rotates every 9 s, so after the My List visit
+#   the hero may legitimately be a different title whose button shows «+».
+#   The screenshot is reviewed by Muse.
+appId: com.disel.streamfinder
+name: My List — hero add, presence, Wednesday add/remove
+---
+- launchApp:
+    clearState: true
+# Fresh install starts on the onboarding platform picker («اختار اشتراكاتك»),
+# not Home. Save with no platforms picked; the title picker
+# («اختار اللي يعجبك») is a dialog OVER Home, so «تخطّي» dismisses it
+# and reveals Home underneath (there is no bottom nav while it is up).
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+# Hero add: the «+» button becomes a red «✓».
+- tapOn:
+    id: "btnMyListHero"
+- assertVisible: "✓"
+- takeScreenshot: mylist-hero-added
+# The item persisted into My List (empty state gone).
+- tapOn:
+    id: "navMyList"
+- assertNotVisible: "قائمتك فاضية"
+- takeScreenshot: mylist-added
+# Back Home: screenshot for the visual persist check (see header comment —
+# NOT hard-asserted, the hero rotates every 9 s).
+- tapOn:
+    id: "navHome"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- takeScreenshot: mylist-hero-persist
+# Deterministic round-trip with Wednesday (never a hero title): add.
+- tapOn:
+    id: "topSearch"
+- tapOn:
+    id: "etSearch"
+- inputText: "Wednesday"
+- scrollUntilVisible:
+    element: "وينزداي"
+    timeout: 30000
+    direction: DOWN
+- tapOn: "وينزداي"
+- extendedWaitUntil:
+    visible: "شاهد الآن"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "قائمة المشاهدة"
+    timeout: 30000
+    direction: DOWN
+- assertNotVisible: "✓✓"
+- tapOn: "قائمة المشاهدة"
+- assertVisible: "✓✓"
+- takeScreenshot: mylist-wednesday-added
+- back
+- tapOn:
+    id: "navMyList"
+- extendedWaitUntil:
+    visible: "وينزداي"
+    timeout: 15000
+- assertVisible: "وينزداي"
+# ...and remove, from the My List item itself.
+- tapOn: "وينزداي"
+- extendedWaitUntil:
+    visible: "شاهد الآن"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "قائمة المشاهدة"
+    timeout: 30000
+    direction: DOWN
+- assertVisible: "✓✓"
+- tapOn: "قائمة المشاهدة"
+- assertNotVisible: "✓✓"
+- back
+- tapOn:
+    id: "navMyList"
+- assertNotVisible: "وينزداي"
+- takeScreenshot: mylist-wednesday-removed
