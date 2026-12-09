@@ -1,36 +1,55 @@
-# Disel gate — Layer 1 (Maestro). IPTV library load + the 2-film grid check.
+# Disel gate — Layer 1 (Maestro). IPTV library load LAUNCHED (v43 P0 rework).
 # Needs the sacrificial IPTV account: secrets arrive as -e flags from GitHub
 # secrets (never in this file): IPTV_SERVER, IPTV_USER, IPTV_PASS.
-# After the library loads, the IPTV home shows «أضيف حديثًا — أفلام» and the
-# «كل الأفلام» grid. The workflow then counts poster-sized ImageViews in a
-# uiautomator dump of this screen (the poster nodes carry empty resource-ids,
-# so the old posterImg grep read 0 on a full grid); 2 or fewer means the
-# 2-film bug is back (gate RED). The flow ends on the films grid — do not add steps after the
-# last screenshot; the workflow dumps the screen right after this flow.
+#
+# v43 DECOUPLING — this flow NO LONGER waits for the loaded library.
+# Runs 18/19/20 all went RED on one 2400 s block waiting for the marker
+# «أضيف حديثًا — أفلام»: the fetch takes ~40–40.8 min on runners while
+# the wait expired ~1 min before the library published. The wait is NOT
+# raised again (standing decision since run 19). The grid check is now
+# decoupled from that wait:
+#   - THIS flow asserts only what happens FAST and is app-controlled:
+#     login works, the folder picker appears, «تخطي» dismisses it, the
+#     fetch starts. It ends with a screenshot and exits.
+#   - run-gate.sh then POLLS the hierarchy (60 s cadence, ~50 min budget)
+#     until the loaded-home marker appears — that is the publish arbiter.
+#   - iptv-grid-films.yaml then re-opens the IPTV tab and proves the
+#     SAVED library shows immediately (120 s marker wait) and the films
+#     grid is full; the workflow dumps the screen right after it.
+# The gate now asserts what the APP controls (launch steps, saved library
+# showing at once, grids full) — not the panel's throttled fetch time.
+#
+# KNOWN RUNNER LIMITATION (not an app failure): the ~40 min fetch on
+# runners is the panel throttling datacenter IPs (~100 KB/s). Trend on
+# this panel, same account: 7m23s (run 10) → 10.5–11 (run 13) → 15–16
+# (run 14) → 21–22 (run 16) → 30–31 (run 18) → ~40.5 (run 19) →
+# ~40.5 (run 20, v42 — v42's parallel fetch did NOT move it: parallel
+# threads share the same throttled pipe). A poll timeout therefore means
+# "the library did not publish within budget on a throttled runner" until
+# the progress evidence says otherwise — see run-gate.sh.
+#
+# NOT asserted here (honest gap, run-20 evidence): the v42 one-line sync
+# progress («بحدّث … %») does NOT surface during this first Save load on
+# the gate — run 20's failure dump + screenshot (03:49, 40 min into the
+# load) show the login form with NO progress bar, NO progress line, NO
+# tvIptvLoading node at all. The Save load calls fetchMergedLibrary with
+# listener=null, so no interim bucket ever reaches the grid on this path
+# either; interim publish only happens on a background refresh with a
+# saved cache. The poll records any «بحدّث» text IF it appears (useful
+# data), but the gate does not fail on its absence. If v43 makes the
+# first load surface progress / interim buckets, this flow is where the
+# assertion belongs — do not re-add it without that app change.
+#
 # TUNING: the field hints («رابط السيرفر» / «اسم المستخدم» / «كلمة السر») and
 # the «حفظ القايمة» button are the exact strings from the app source.
 # First login shows the folder picker («اختار الفولدرات») — the library does
 # NOT load until it is dismissed; «تخطي» keeps every folder visible.
-# The library is big on this panel (~244k items) — loading takes ~7–22 minutes
-# after «تخطي» on the emulator (v40 run 48142707931: ~7m23s; run 13
-# 48153012045: ~10.5–11 min; run 14 48163373766/48163364613: ~15–16 min;
-# run 16 48178099302: ~21–22 min; run 18 48188970538: ~30–31 min (missed
-# the 30-min wait by ~1 min) — rising trend, likely panel throttling
-# of datacenter IPs), so wait for
-# «أضيف حديثًا — أفلام» (the loaded-home marker) with a 40-minute timeout.
 # The categories fetch before the picker is slow on the emulator too —
 # give the picker 4 minutes.
-# «كل الأفلام» is a section header BELOW «أضيف حديثًا» — one edge swipe
-# reveals it. Do NOT use scroll / scrollUntilVisible here: their swipes
-# start at screen center, which is the «أضيف حديثًا» poster row — the swipe
-# taps a poster and opens its details dialog instead (proven twice: runs
-# 48092794894 and 48097306374 both opened the Wildwood dialog). The edge
-# swipe at x=3% runs down the screen's left margin, outside the poster
-# grid, so it cannot tap anything. NOTE: Maestro's swipe takes "x%, y%"
-# STRINGS — a [x, y] list breaks its parser (run 48103263667: all 3 IPTV
-# flows failed to parse).
+# The flow ends right after «تخطي» — do not add steps after the last
+# screenshot; the workflow polls the screen after this flow.
 appId: com.disel.launcher
-name: IPTV library — films grid is full, not 2 films
+name: IPTV library — login, folder picker, fetch launched
 ---
 - launchApp:
     clearState: true
@@ -65,17 +84,4 @@ name: IPTV library — films grid is full, not 2 films
     visible: "اختار الفولدرات"
     timeout: 240000
 - tapOn: "تخطي"
-- extendedWaitUntil:
-    visible: "أضيف حديثًا — أفلام"
-    timeout: 2400000
-- swipe:
-    start: 3%, 83%
-    end: 3%, 21%
-- extendedWaitUntil:
-    visible: "كل الأفلام"
-    timeout: 15000
-- takeScreenshot: iptv-home-loaded
-- swipe:
-    start: 3%, 83%
-    end: 3%, 21%
-- takeScreenshot: films-grid
+- takeScreenshot: iptv-fetch-started
