@@ -1,3 +1,7 @@
+## 44 (2026-12-09)
+
+- **Gate-flow tuning rounds 10–19 synced**: the staging copy of the testers repo is now byte-identical to the repo the gate runs from — maestro flows `bottom-nav`, `cold-start`, `cw-double-tap`, `episode-play-buttons`, `folder-names`, `search-lupin`, `theme-light`, plus `results_public.pem` (repo-owned keypair) and this changelog.
+
 ## 43 (2026-12-09)
 
 - **Gate P0 (v43)**: the IPTV grid check no longer waits 2400 s for the library marker. `maestro/iptv-grid.yaml` starts the fetch and ends with a screenshot; `maestro/run-gate.sh` polls (60 s cadence, ~50 min budget) for the library to publish, then runs the new `maestro/iptv-grid-films.yaml` (120 s marker wait) and gates the films/horror grids on visible title text instead of poster counts. Known runner limitation, unchanged: the panel-throttled fetch takes ~40 min on GitHub runners. Gate job timeout 150 min.
