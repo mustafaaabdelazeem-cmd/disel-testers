@@ -29,6 +29,10 @@ export APP_ID
 # scripts/device_state.py already refuses such a value; the same rule applies here.
 case "$APP_ID" in ""|*[!A-Za-z0-9._-]*) echo "::error::invalid app id from the APK or app_id: refusing to pass it to adb"; exit 1 ;; esac
 adb install -r -g app.apk || adb install -r app.apk
+# Pre-pay dexopt: a cold start right after install can take the whole
+# first-marker budget while the runtime compiles the dex (layla/ravi,
+# gate runs 20+21). Best-effort — a failure here must not fail the run.
+adb shell cmd package compile -m speed -f "$APP_ID" >/dev/null 2>&1 || true
 adb shell settings put system font_scale "${FONT_SCALE:-1.0}"
 [ "${THEME:-light}" = dark ] && adb shell cmd uimode night yes
 # High contrast text and color blindness filter. Animations are already off on every emulator (disable-animations in the workflow).
