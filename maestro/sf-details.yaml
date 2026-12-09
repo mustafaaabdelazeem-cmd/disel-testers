@@ -1,0 +1,66 @@
+# StreamFinder gate — Layer 1 (Maestro). Details page: trailer button, the
+# «شاهد الآن» watch section with platform logos, and the description.
+# VERIFIED vs StreamFinder source (2026-12-09):
+# - Trailer button starts as disabled «جاري تجهيز التريلر…» and becomes
+#   «المقطع الدعائي» when the live TMDB fetch returns (built-in default
+#   key, so no user key is needed) — hence the 60 s wait. If TMDB is
+#   unreachable from the runner the button never flips; the screenshot
+#   then shows the actual state.
+# - SF has NO red «شاهد الآن» button — that button is Disel-only. In SF
+#   «شاهد الآن» is the SECTION title (quality chips «الكل»/«4K»/«FHD»/«HD»
+#   + tappable platform-logo rows), so it is asserted, never tapped.
+#   Platform logos are icons (no text) — the screenshot is reviewed by
+#   Muse for the logos and the «N موسم» line under series platforms.
+# - Description: Lupin has a catalog Arabic description, so NO marker is
+#   expected here — but the marker rule itself (Arabic text, OR English
+#   text + the grey «الوصف بالإنجليزية» label) cannot be hard-asserted
+#   for one fixed title, so it is verified from the screenshot: Arabic
+#   description text present, or English text WITH the marker. Neither
+#   English text without the marker nor an empty description passes
+#   review.
+appId: com.disel.streamfinder
+name: Details page — trailer, watch section, description
+---
+- launchApp:
+    clearState: true
+# Fresh install starts on the onboarding platform picker («اختار اشتراكاتك»),
+# not Home. Save with no platforms picked; the title picker
+# («اختار اللي يعجبك») is a dialog OVER Home, so «تخطّي» dismisses it
+# and reveals Home underneath (there is no bottom nav while it is up).
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+- tapOn:
+    id: "topSearch"
+- tapOn:
+    id: "etSearch"
+- inputText: "Lupin"
+- scrollUntilVisible:
+    element: "لوبين"
+    timeout: 30000
+    direction: DOWN
+- tapOn: "لوبين"
+- extendedWaitUntil:
+    visible: "شاهد الآن"
+    timeout: 30000
+- assertVisible: "شاهد الآن"
+- assertVisible: "الكل"
+- takeScreenshot: lupin-details-top
+# Trailer button flips from «جاري تجهيز التريلر…» once live TMDB returns.
+- extendedWaitUntil:
+    visible: "المقطع الدعائي"
+    timeout: 60000
+- assertVisible: "المقطع الدعائي"
+- takeScreenshot: lupin-details-trailer
+# Description (top of the page, under the title/meta): screenshot for the
+# Arabic-vs-English+marker review — see the header comment.
+- scroll
+- takeScreenshot: lupin-details-desc
