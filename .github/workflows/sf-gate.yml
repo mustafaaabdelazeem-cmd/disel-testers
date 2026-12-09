@@ -1,0 +1,150 @@
+# StreamFinder gate — the free test gate, adapted from disel-gate.yml.
+# Layer 1: Maestro scripted flows (this workflow). Layer 2: mobile-agent-
+# testers map=robot (a separate workflow run, model-free). Layer 3: Monkey
+# stress (inside the Maestro job, after the flows). NO IPTV anywhere —
+# StreamFinder has none, so there is no IPTV publish poll and the job
+# budget is 90 min, not 150.
+# RED (any job fails) means: fix, rebuild, re-run the gate. Never present
+# a red build as ready. GREEN means: the build may go to Mostafa.
+#
+# Trigger: manually ONLY (workflow_dispatch). StreamFinder releases are not
+# published in this repo by the app pipeline, so there is no release trigger.
+# The APK is downloaded from the release asset of this repo.
+name: StreamFinder gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_tag:
+        description: "Release tag holding the APK (e.g. sf-v1.0.22)"
+        default: "sf-v1.0.22"
+      apk_file:
+        description: "APK asset file name"
+        default: "StreamFinder-v1.0.22.apk"
+      run_robot_map:
+        description: "Also run the model-free robot map (agent-testers.yml map=robot)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write # needed to dispatch agent-testers.yml (workflow_dispatch is exempt from the no-recursive-trigger rule)
+
+env:
+  APK_TAG: ${{ inputs.apk_tag }}
+  APK_FILE: ${{ inputs.apk_file }}
+
+jobs:
+  maestro:
+    name: "Maestro flows + Monkey"
+    runs-on: ubuntu-latest
+    # 90 min is plenty: 8 Maestro flows + Monkey 4000, no IPTV publish poll.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the APK (release asset)
+        run: |
+          curl -L -o "$APK_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
+          ls -la "$APK_FILE"
+          sha256sum "$APK_FILE" | tee -a "$GITHUB_STEP_SUMMARY"
+          test -s "$APK_FILE"
+
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.maestro/bin:$PATH"
+          maestro --version
+
+      - name: Enable KVM
+        # GitHub runners do not expose /dev/kvm to the job user by default,
+        # so the emulator refuses to boot ("-accel off is not supported").
+        # Standard KVM enablement (same as the template's agent-testers.yml).
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Flows + Monkey on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          # One script file, not an inline block: the runner executes each
+          # line of an inline script as a separate `sh -c`, so `set +e`
+          # and `$?` capture do not survive across lines — the first
+          # failing batch aborted the whole step in Disel gate run
+          # 48065618578, skipping the later batches and Monkey.
+          # See maestro/run-gate-sf.sh. No secrets: StreamFinder has no IPTV.
+          script: bash maestro/run-gate-sf.sh
+
+      - name: List produced reports
+        if: always()
+        run: ls -la maestro-*.xml monkey.log 2>/dev/null || true; ls ~/.maestro/tests/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-results
+          path: |
+            maestro-*.xml
+            monkey.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-screenshots
+          path: maestro-tests
+          if-no-files-found: warn
+          retention-days: 14
+
+  robot-map:
+    name: "Robot map (model-free explorer)"
+    if: ${{ inputs.run_robot_map }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dispatch agent-testers.yml with map=robot (all Android personas, model-free)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_URL: "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
+        run: |
+          gh workflow run agent-testers.yml \
+            -f app_id=com.disel.streamfinder \
+            -f android_build="curl -L -o ${{ env.APK_FILE }} $APK_URL" \
+            -f apk_path="${{ env.APK_FILE }}" \
+            -f brief=briefs/streamfinder.md \
+            -f android_personas=all \
+            -f ios_personas=none \
+            -f map=robot
+          # The dispatched run takes a moment to appear; then wait for it.
+          sleep 20
+          RUN_ID=$(gh run list --workflow agent-testers.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "robot map run id: $RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run watch "$RUN_ID" --exit-status
+
+  gate-summary:
+    name: "Gate summary"
+    needs: [maestro, robot-map]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          {
+            echo "## StreamFinder gate — ${{ env.APK_TAG }} / ${{ env.APK_FILE }}"
+            echo ""
+            echo "- Maestro flows + Monkey: **${{ needs.maestro.result }}**"
+            echo "- Robot map (all Android personas, model-free): **${{ needs.robot-map.result }}**"
+            echo ""
+            echo "RED means fix, rebuild, re-run the gate. Never present a red build as ready."
+            echo "Robot-map details are encrypted; collect them on the VM with: bash scripts/collect.sh <run id>"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
