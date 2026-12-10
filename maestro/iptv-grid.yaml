@@ -113,6 +113,13 @@ name: IPTV library — login, folder picker, fetch launched
 - tapOn: "تخطي"
 # v44 (a): folders from the streamed categories — open the drawer and
 # prove it lists folders within seconds, not after the whole fetch.
+# v47 (gate run 48667330468): the IPTV home now defaults to the LIVE
+# tab (updateHomeChrome no longer forces Movies — the live tab is
+# visible on Home by design), so the drawer lists LIVE folders and
+# «رعب» matches nothing there («مفيش فولدر بالاسم ده»). The horror
+# folder is a VOD folder — switch to the Movies tab first.
+- tapOn:
+    id: "btnTabVod"
 - tapOn:
     id: "btnIptvSearchTop"
 - tapOn: "الأقسام والقنوات"

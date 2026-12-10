@@ -9,6 +9,10 @@
 # to «كل الفولدرات» + «VOD | AR - أفلام اجنبي رعب» only). The user's own
 # panel HAS «رعب Horror» (2,049 films) — different panels, different names.
 # If the gate panel generation changes, adjust the string.
+# v47 (gate run 48667330468): the IPTV home now defaults to the LIVE
+# tab (updateHomeChrome no longer forces Movies), so the drawer lists
+# LIVE folders and «رعب» matches nothing there. Switch to the Movies
+# tab first — the horror folder is a VOD folder.
 # The drawer holds 174 film folders — filter with the search box instead
 # of scrolling (see below).
 # The folders drawer button («الأقسام والقنوات») lives in the search row,
@@ -32,6 +36,8 @@ name: IPTV Horror folder — grid is full
 - launchApp
 - tapOn:
     id: "navIptv"
+- tapOn:
+    id: "btnTabVod"
 - extendedWaitUntil:
     visible: ".*[1-9][0-9]* قناة • [1-9][0-9]* فيلم • [1-9][0-9]* مسلسل.*"
     timeout: 120000

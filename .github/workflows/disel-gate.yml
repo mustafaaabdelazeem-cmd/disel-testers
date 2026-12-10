@@ -102,6 +102,9 @@ jobs:
             maestro-*.xml
             window_dump_*.xml
             monkey.log
+            anr-traces.txt
+            anr-meminfo.txt
+            anr-logcat.txt
           if-no-files-found: warn
           retention-days: 14
 

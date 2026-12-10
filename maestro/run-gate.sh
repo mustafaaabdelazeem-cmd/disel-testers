@@ -63,6 +63,12 @@ run_flow maestro-episodes-junit.xml maestro/episode-play-buttons.yaml; GUIDE_EP=
 run_flow maestro-theme-junit.xml maestro/theme-light.yaml; GUIDE_THEME=$?
 run_flow maestro-nav-junit.xml maestro/bottom-nav.yaml; GUIDE_NAV=$?
 
+# v47 design pass: details page (brush buttons, no trailer dot),
+# Settings match, light-mode home, Sections hub — see design-v47.yaml.
+# Runs before the IPTV login so the IPTV flows still get a clean
+# session; ends back on Dark (the app default).
+run_flow maestro-design-junit.xml maestro/design-v47.yaml; DESIGN_RC=$?
+
 # IPTV login + fetch launch (v43 P0: the flow only LAUNCHES the fetch —
 # it no longer waits for the loaded library; see iptv-grid.yaml).
 run_flow maestro-iptv-junit.xml -e IPTV_SERVER="$IPTV_SERVER" -e IPTV_USER="$IPTV_USER" -e IPTV_PASS="$IPTV_PASS" maestro/iptv-grid.yaml; IPTV_FLOW_RC=$?
@@ -369,9 +375,22 @@ run_flow maestro-cw-junit.xml maestro/cw-double-tap.yaml; REST_CW=$?
 dismiss_anr_dialogs
 adb shell monkey -p com.disel.launcher --throttle 200 -v 4000 > monkey.log 2>&1
 MONKEY_RC=0
-if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1; fi
+if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then
+  echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1
+  # v47 (gate run 48667330468): Monkey's own "anr traces" section
+  # cannot read /data/anr/traces.txt (status 1 — the shell user cannot
+  # read it on API 34), so that ANR's main-thread stack was never
+  # captured and the culprit stayed unproven. The emulator is
+  # userdebug, so adb root works: pull the traces + a meminfo + the
+  # ANR slice of logcat so the next ANR names its culprit. All
+  # guarded — a failed capture must never fail the gate itself.
+  adb root >/dev/null 2>&1 || true
+  adb shell cat /data/anr/traces.txt > anr-traces.txt 2>/dev/null || true
+  adb shell dumpsys meminfo com.disel.launcher > anr-meminfo.txt 2>/dev/null || true
+  adb logcat -d 2>/dev/null | grep -A 80 "ANR in com.disel.launcher" | head -200 > anr-logcat.txt 2>/dev/null || true
+fi
 
-echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC watch=$IPTV_WATCH_RC" | tee -a "$GITHUB_STEP_SUMMARY"
+echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV design=$DESIGN_RC iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC watch=$IPTV_WATCH_RC" | tee -a "$GITHUB_STEP_SUMMARY"
 
 # Maestro writes its per-step screenshots under ~/.maestro/tests/; copy
 # them into the workspace so upload-artifact can pick them up (it does
@@ -379,4 +398,4 @@ echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUID
 # are uploaded even when the gate is RED.
 cp -r ~/.maestro/tests ./maestro-tests 2>/dev/null || true
 
-[ "$GUIDE_COLD" -eq 0 ] && [ "$GUIDE_SEARCH" -eq 0 ] && [ "$GUIDE_EP" -eq 0 ] && [ "$GUIDE_THEME" -eq 0 ] && [ "$GUIDE_NAV" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_FOLDER" -eq 0 ] && [ "$REST_CW" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ] && [ "$IPTV_WATCH_RC" -eq 0 ]
+[ "$GUIDE_COLD" -eq 0 ] && [ "$GUIDE_SEARCH" -eq 0 ] && [ "$GUIDE_EP" -eq 0 ] && [ "$GUIDE_THEME" -eq 0 ] && [ "$GUIDE_NAV" -eq 0 ] && [ "$DESIGN_RC" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_FOLDER" -eq 0 ] && [ "$REST_CW" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ] && [ "$IPTV_WATCH_RC" -eq 0 ]
