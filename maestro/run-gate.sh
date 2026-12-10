@@ -300,7 +300,13 @@ if [ "$POLL_RC" -eq 0 ]; then
   # screen guard checks the vod counts line instead.
   if grep -q "اختار اللي يعجبك" window_dump_films.xml || ! grep -qE "الأفلام • [1-9][0-9]*" window_dump_films.xml; then echo "::error::films dump is not the films grid screen"; GRID_RC=1; fi
   if grep -q "Xtream Codes" window_dump_films.xml; then echo "::error::films dump is the IPTV login form — the library has not published yet (not a 2-film verdict)"; GRID_RC=1; fi
-  if [ "$FILMS_TITLES" -le 2 ]; then echo "::error::films grid shows only $FILMS_TITLES titled cells (2-film bug)"; GRID_RC=1; fi
+  # v47 harness (run 48512833235): gate the films check on the POSTER
+  # count, not the visible-title count — the vod section starts low
+  # (search row + CW row above the grid), so only one title row fits
+  # the viewport and the title count reads 2 on a FULL grid (4 posters,
+  # 30,221 films). The title count stays as a recorded secondary signal
+  # (echoed above); the poster count is the gate.
+  if [ "$FILMS_POSTERS" -le 2 ]; then echo "::error::films grid shows only $FILMS_POSTERS poster images (2-film bug)"; GRID_RC=1; fi
 else
   echo "::error::films grid check skipped — IPTV library never published (see poll above)"; GRID_RC=1
 fi

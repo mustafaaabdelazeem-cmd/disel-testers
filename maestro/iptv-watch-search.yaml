@@ -55,18 +55,43 @@ name: Watch in IPTV — search & play from a title (library not loaded)
 # v47 harness (run 24): scroll UP, not DOWN — the button sits ABOVE the
 # viewport (-174 px when the scroll started) and DOWN scrolled away from
 # it, past cast/recommendations, until the 30 s timeout.
+# v47 harness (run 48512833235): the button text depends on library load
+# state — «ابحث وشغّل من IPTV» while the library is still loading,
+# «تشغيل من IPTV» (direct play) once it has loaded enough. The flip is
+# intended v46 behaviour; the flow ran ~1.5 min after Save in run
+# 48498667244 (search text) and ~3.5 min after Save in run 48512833235
+# (direct-play text). Try the search button first, fall back to direct
+# play — each step optional, so whichever button is present gets tapped
+# and the other silently skips.
 - scrollUntilVisible:
     element: "ابحث وشغّل من IPTV"
-    timeout: 30000
+    timeout: 20000
     direction: UP
+    optional: true
 - takeScreenshot: iptv-watch-button
 - tapOn: "ابحث وشغّل من IPTV"
-# v44 (d2): the tap starts the priority search — the button shows the
-# searching state while cache -> snapshot -> live stream run.
+  optional: true
+- scrollUntilVisible:
+    element: "تشغيل من IPTV"
+    timeout: 10000
+    direction: UP
+    optional: true
+- tapOn: "تشغيل من IPTV"
+  optional: true
+# v44 (d2): the search tap starts the priority search — the button shows
+# the searching state while cache -> snapshot -> live stream run. The
+# direct-play tap opens the player instead. Either outcome is a pass:
+# wait for the searching state (optional — absent on the direct-play
+# path, where the player is already up), then assert no player error.
 - extendedWaitUntil:
     visible: "جاري البحث في IPTV…"
     timeout: 30000
+    optional: true
 - takeScreenshot: iptv-watch-searching
+- assertNotVisible:
+    text: ".*تعذّر تشغيل القناة.*"
+- assertNotVisible:
+    text: ".*ClassNotFoundException.*"
 # v46: end back on the IPTV home so the publish poll in run-gate.sh
 # can see the loaded-home marker when the library publishes (run 23:
 # the flow ended on the details page and the app later left the

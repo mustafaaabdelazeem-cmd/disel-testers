@@ -78,11 +78,24 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
 # 23: the film was playing fullscreen but the bar was already hidden,
 # so the 120 s assert waited on a bar that was gone — a harness flake,
 # not an app regression).
+# v47 harness (run 48512833235): the control bar auto-hides a few
+# seconds after playback starts, so the old 120 s wait for
+# «AUDIO & SUBTITLES» never caught it — the film was playing fullscreen
+# in the failure screenshot. Assert PLAYBACK instead: tap center (reveals
+# the bar if it is still up), short optional wait for the bar, one retry
+# tap, then assert the player is up by the details page being gone
+# (no «شاهد الآن») with no HLS error (the assertNotVisible checks below).
 - tapOn:
     point: "50%, 50%"
 - extendedWaitUntil:
     visible: "AUDIO & SUBTITLES"
-    timeout: 120000
+    timeout: 10000
+    optional: true
+- tapOn:
+    point: "50%, 50%"
+    optional: true
+- assertNotVisible:
+    text: "شاهد الآن"
 - takeScreenshot: player-first-play
 # The HLS proof: the player opened AND shows no HLS source error. The
 # run-13 failure was «تعذّر تشغيل القناة — java.lang.ClassNotFoundException:
