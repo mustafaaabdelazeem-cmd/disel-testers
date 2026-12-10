@@ -85,8 +85,14 @@ run_flow maestro-iptv-watch-junit.xml maestro/iptv-watch-search.yaml; IPTV_WATCH
 # budget again to chase it — the poll is the arbiter, and a timeout here
 # means "did not publish within budget on a throttled runner" until the
 # progress evidence says otherwise.
-# The poll asserts what the APP controls only indirectly (the marker
-# appears) — the launch steps above are the app-controlled assertions.
+# The poll asserts what the APP controls only indirectly (the library
+# publishes) — the launch steps above are the app-controlled assertions.
+# v47 (run 48450989270): the publish signal is the COUNTS line
+# («15740 قناة • 30056 فيلم • 8993 مسلسل», all three buckets non-zero
+# AND stable across two consecutive polls) — the old «أضيف حديثًا —
+# أفلام» marker is layout-dependent and never appeared despite 30,056
+# published films, so the poll burned its whole budget and the four
+# flows died on their marker waits.
 # It ALSO records the sync progress line («بحدّث … %») whenever it
 # appears in a dump — informational only, NOT a gate. v44: the first
 # Save load now reports progress (fetchMergedLibraryDetailed with
@@ -96,18 +102,70 @@ run_flow maestro-iptv-watch-junit.xml maestro/iptv-watch-search.yaml; IPTV_WATCH
 # cadence can miss a transient line).
 POLL_BUDGET_ITERS=50   # 50 x ~60 s = ~50 min of polling
 POLL_EVERY_S=60
+# Counts-line regex: the IPTV home top counter, e.g.
+# «15740 قناة • 30056 فيلم • 8993 مسلسل». Any digits = on the IPTV
+# home; all three non-zero = a published library. (The settings
+# diagnostics line uses the plurals «قنوات/أفلام/مسلسلات», so it
+# cannot match this singular pattern.)
+COUNTS_RE='[0-9]+ قناة • [0-9]+ فيلم • [0-9]+ مسلسل'
+# Verified navigation to the IPTV home (v47, run 48450989270): the old
+# fire-and-forget raw tap + 5 s re-dump never held — navigation on the
+# runner takes ~14 s per tap, so the re-dump still showed Home. This
+# taps navIptv (or Back when the player is up and there is no bottom
+# nav — Back also dismisses the folder picker dialog), then re-dumps
+# in a short loop until the counts line appears (up to ~45 s), retrying
+# the tap up to 3 times. Returns 0 once the IPTV home is confirmed,
+# 1 otherwise.
+navigate_to_iptv_home() {
+  local attempt=0
+  while [ "$attempt" -lt 3 ]; do
+    adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
+    adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
+    if grep -qE "$COUNTS_RE" window_dump_poll.xml 2>/dev/null; then
+      return 0
+    fi
+    # The dump is a SINGLE line (wc -l = 0), so a plain grep returns the
+    # whole hierarchy and the old bounds extraction produced multi-line
+    # coords — the tap never actually fired in run 48450989270. Isolate
+    # the navIptv NODE tag first, then take ITS bounds.
+    NAV_NODE=$(grep -o '<node[^>]*resource-id="com.disel.launcher:id/navIptv"[^>]*>' window_dump_poll.xml 2>/dev/null | head -1)
+    NAV_BOUNDS=$(echo "$NAV_NODE" | grep -o 'bounds="\[[0-9,]*\]\[[0-9,]*\]"' 2>/dev/null)
+    if [ -n "$NAV_BOUNDS" ]; then
+      NAV_CX=$(echo "$NAV_BOUNDS" | awk -F'[^0-9]+' '{print int(($2+$4)/2)}')
+      NAV_CY=$(echo "$NAV_BOUNDS" | awk -F'[^0-9]+' '{print int(($3+$5)/2)}')
+      echo "iptv poll: tapping navIptv (attempt $((attempt + 1))/3)" | tee -a "$GITHUB_STEP_SUMMARY"
+      adb shell input tap "$NAV_CX" "$NAV_CY" >/dev/null 2>&1
+    else
+      echo "iptv poll: no navIptv coords (player up?) — pressing Back" | tee -a "$GITHUB_STEP_SUMMARY"
+      adb shell input keyevent 4 >/dev/null 2>&1
+    fi
+    local w=0
+    while [ "$w" -lt 9 ]; do
+      sleep 5
+      adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
+      adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
+      if grep -qE "$COUNTS_RE" window_dump_poll.xml 2>/dev/null; then
+        return 0
+      fi
+      w=$((w + 1))
+    done
+    attempt=$((attempt + 1))
+  done
+  echo "iptv poll: WARNING — could not reach the IPTV home after 3 attempts" | tee -a "$GITHUB_STEP_SUMMARY"
+  return 1
+}
 poll_iptv_library() {
-  local i=0 seen=""
+  local i=0 seen="" prev_counts=""
   while [ "$i" -lt "$POLL_BUDGET_ITERS" ]; do
     dismiss_anr_dialogs
     adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
     adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
     # v46: the app must be in the FOREGROUND for the dump to see the
-    # marker (run 23: the final dump was the Android LAUNCHER home —
+    # counts line (run 23: the final dump was the Android LAUNCHER home —
     # the app had left the foreground entirely, so the poll could
-    # never see the marker even though the library had published by
-    # 18:04:59). If no node in the dump belongs to Disel, relaunch
-    # it and dump again before checking the marker.
+    # never see the library even though it had published by 18:04:59).
+    # If no node in the dump belongs to Disel, relaunch it and dump
+    # again before checking the counts.
     if ! grep -q 'package="com.disel.launcher"' window_dump_poll.xml 2>/dev/null; then
       echo "iptv poll: app not in foreground — relaunching" | tee -a "$GITHUB_STEP_SUMMARY"
       adb shell am start -n com.disel.launcher/.MainActivity >/dev/null 2>&1
@@ -115,30 +173,24 @@ poll_iptv_library() {
       adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
       adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
     fi
-    # v47 harness (run 24): the app can stay in the FOREGROUND on the
-    # wrong screen — the failed watch flow strands it on the Lupin
-    # details page («شاهد الآن»), and the poll then dumps that page for
-    # 50 min and never sees the marker. If the dump belongs to Disel
-    # AND shows the details page, navigate back to the IPTV home by
-    # tapping the navIptv bottom-nav item (parse its center from the
-    # dump XML bounds); if its coords cannot be parsed (e.g. the
-    # player is up and there is no bottom nav), press Back instead.
-    # Only navigate when on a wrong screen; a dump already on the IPTV
-    # home is left untouched. Poll budget unchanged (50 x 60 s).
-    if grep -q 'package="com.disel.launcher"' window_dump_poll.xml 2>/dev/null && grep -q "شاهد الآن" window_dump_poll.xml 2>/dev/null; then
-      echo "iptv poll: on details page, not IPTV home — navigating back" | tee -a "$GITHUB_STEP_SUMMARY"
-      NAV_LINE=$(grep 'resource-id="com.disel.launcher:id/navIptv"' window_dump_poll.xml 2>/dev/null | head -1)
-      NAV_BOUNDS=$(echo "$NAV_LINE" | grep -o 'bounds="\[[0-9,]*\]\[[0-9,]*\]"' 2>/dev/null)
-      if [ -n "$NAV_BOUNDS" ]; then
-        NAV_CX=$(echo "$NAV_BOUNDS" | awk -F'[^0-9]+' '{print int(($2+$4)/2)}')
-        NAV_CY=$(echo "$NAV_BOUNDS" | awk -F'[^0-9]+' '{print int(($3+$5)/2)}')
-        adb shell input tap "$NAV_CX" "$NAV_CY" >/dev/null 2>&1
+    # v47 harness (run 48450989270): the app can stay in the FOREGROUND
+    # on the wrong screen — the failed watch flow strands it on the Lupin
+    # details page, and Home shows the same «شاهد الآن» hero button, so
+    # the old check keyed on that string fired on Home too and could not
+    # tell the two apart. The counts line is the screen test instead:
+    # it is present (any digits) only on the IPTV home. If it is absent,
+    # navigate there with verification (see navigate_to_iptv_home) —
+    # the message names the screen we were actually on. Poll budget
+    # unchanged (50 x 60 s).
+    if ! grep -qE "$COUNTS_RE" window_dump_poll.xml 2>/dev/null; then
+      if grep -q "رائج الآن" window_dump_poll.xml 2>/dev/null; then
+        echo "iptv poll: on Home, not IPTV home — navigating back" | tee -a "$GITHUB_STEP_SUMMARY"
+      elif grep -q "شاهد الآن" window_dump_poll.xml 2>/dev/null; then
+        echo "iptv poll: on details page, not IPTV home — navigating back" | tee -a "$GITHUB_STEP_SUMMARY"
       else
-        adb shell input keyevent 4 >/dev/null 2>&1
+        echo "iptv poll: not on IPTV home — navigating back" | tee -a "$GITHUB_STEP_SUMMARY"
       fi
-      sleep 5
-      adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
-      adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
+      navigate_to_iptv_home || true
     fi
     local prog
     prog=$(grep -o 'بحدّث[^"]*' window_dump_poll.xml 2>/dev/null | head -1)
@@ -146,14 +198,32 @@ poll_iptv_library() {
       seen="$prog"
       echo "iptv poll: progress line: $prog" | tee -a "$GITHUB_STEP_SUMMARY"
     fi
-    if grep -q "أضيف حديثًا — أفلام" window_dump_poll.xml 2>/dev/null; then
-      echo "iptv poll: library published after ~$((i * POLL_EVERY_S))s of polling" | tee -a "$GITHUB_STEP_SUMMARY"
-      return 0
+    # v47 harness (run 48450989270): publish = counts line with all
+    # three buckets non-zero AND identical to the previous poll.
+    # Identical across two 60 s polls means the fetch ended; a bucket
+    # still streaming changes its count every poll, and a bucket at 0
+    # (run 24: 0 live / 0 VOD) is a partial publish, not a publish.
+    local counts live_n vod_n series_n
+    counts=$(grep -oE "$COUNTS_RE" window_dump_poll.xml 2>/dev/null | head -1)
+    if [ -n "$counts" ]; then
+      live_n=$(echo "$counts" | awk '{print $1}')
+      vod_n=$(echo "$counts" | awk '{print $4}')
+      series_n=$(echo "$counts" | awk '{print $7}')
+      if [ "$live_n" -gt 0 ] && [ "$vod_n" -gt 0 ] && [ "$series_n" -gt 0 ]; then
+        if [ "$counts" = "$prev_counts" ]; then
+          echo "iptv poll: library published (counts stable: $counts) after ~$((i * POLL_EVERY_S))s of polling" | tee -a "$GITHUB_STEP_SUMMARY"
+          return 0
+        fi
+        echo "iptv poll: counts non-zero, still changing: $counts" | tee -a "$GITHUB_STEP_SUMMARY"
+      else
+        echo "iptv poll: counts present, a bucket still 0: $counts" | tee -a "$GITHUB_STEP_SUMMARY"
+      fi
+      prev_counts="$counts"
     fi
     i=$((i + 1))
     sleep "$POLL_EVERY_S"
   done
-  echo "::error::IPTV library did not publish within ~$((POLL_BUDGET_ITERS * POLL_EVERY_S))s of polling — known runner limitation (panel throttling of datacenter IPs; trend ~40.5 min, flat since run 19), not necessarily an app failure; check the poll progress lines above and the Maestro log to tell them apart" | tee -a "$GITHUB_STEP_SUMMARY"
+  echo "::error::IPTV library did not publish within ~$((POLL_BUDGET_ITERS * POLL_EVERY_S))s of polling — the counts line never showed all three buckets non-zero and stable; known runner limitation (panel throttling of datacenter IPs; trend ~40.5 min, flat since run 19), not necessarily an app failure; check the poll counts lines above and the Maestro log to tell them apart" | tee -a "$GITHUB_STEP_SUMMARY"
   return 1
 }
 IPTV_RC=0
