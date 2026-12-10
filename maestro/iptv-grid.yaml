@@ -15,10 +15,13 @@
 #     folder opened mid-fetch shows its first items + the
 #     «جاري تحميل باقي الفولدر…» line. It ends with a screenshot and exits.
 #   - run-gate.sh then POLLS the hierarchy (60 s cadence, ~50 min budget)
-#     until the loaded-home marker appears — that is the publish arbiter.
+#     until the counts line shows all three buckets non-zero and stable
+#     — that is the publish arbiter (v47: the «أضيف حديثًا — أفلام»
+#     marker is layout-dependent and never appeared in run 48450989270
+#     despite 30,056 published films).
 #   - iptv-grid-films.yaml then re-opens the IPTV tab and proves the
-#     SAVED library shows immediately (120 s marker wait) and the films
-#     grid is full; the workflow dumps the screen right after it.
+#     SAVED library shows immediately (120 s counts-line wait) and the
+#     films grid is full; the workflow dumps the screen right after it.
 # The gate now asserts what the APP controls (launch steps, progress,
 # folders early, saved library showing at once, grids full) — not the
 # panel's throttled fetch time.
@@ -27,8 +30,11 @@
 # with fetchListener + lazyListener (the old listener=null path showed NO
 # progress line at all on first load — run 20's failure dump proved it).
 # The progress line starts as «بحدّث القايمة…» and advances per bucket
-# («بحدّث الأفلام… 62%») — this flow asserts the «بحدّث» prefix, which
-# covers both (Maestro text matching is contains-based). The folders
+# («بحدّث الأفلام… 62%») — this flow asserts it with the regex
+# «.*بحدّث.*». Maestro text selectors are WHOLE-TEXT regexes (round-13
+# precedent, see cw-double-tap.yaml: a bare «بحدّث» prefix can NEVER
+# match «بحدّث القايمة…», which is why the assert failed in every run
+# before run 48450989270's fix). The folders
 # drawer lists categories from the streamed categories maps, so it is
 # populated seconds after open even while the big buckets stream.
 #
@@ -92,8 +98,13 @@ name: IPTV library — login, folder picker, fetch launched
 # structurally unpassable. The v44 (a/b) mechanism: the Save load reports
 # through the bus now, so «بحدّث…» is visible within seconds of Save
 # while the big buckets are still streaming.
+# v47 harness (run 48450989270): the selector is «.*بحدّث.*», NOT the
+# bare prefix — Maestro text selectors are whole-text regexes, so the
+# bare prefix could never match «بحدّث القايمة…» and the assert failed
+# in 100% of runs in both positions. The regex matches under both
+# whole-text and substring semantics.
 - extendedWaitUntil:
-    visible: "بحدّث"
+    visible: ".*بحدّث.*"
     timeout: 60000
 - takeScreenshot: iptv-progress-line
 - extendedWaitUntil:
@@ -126,6 +137,6 @@ name: IPTV library — login, folder picker, fetch launched
     timeout: 120000
 - takeScreenshot: iptv-folder-mid-fetch
 # Back to the IPTV home so the publish poll (run-gate.sh) can see the
-# loaded-home marker when the library publishes.
+# counts line when the library publishes.
 - pressKey: Back
 - takeScreenshot: iptv-fetch-started
