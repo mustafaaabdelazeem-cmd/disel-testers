@@ -23,8 +23,10 @@
 # The player also shows a one-time "Viewing full screen / Got it" system
 # overlay on first fullscreen — dismiss it with an optional tap so it
 # does not cover the final screenshot.
-# «كل الأفلام» sits below the fold; wait for the loaded marker
-# («أضيف حديثًا — أفلام») and swipe once to reveal the grid header.
+# «كل الأفلام» sits below the fold; wait for the counts line
+# (all three buckets non-zero) and swipe once to reveal the grid header.
+# v47 (run 48450989270): the «أضيف حديثًا — أفلام» marker cannot
+# arbitrate publish — it never appeared despite 30,056 published films.
 # The two backs land on the IPTV exit-confirm dialog («الخروج من
 # IPTV… متأكد؟») instead of the IPTV home — dismiss it and stay in
 # IPTV. Round-12: the dismiss button reads "Stay here" on the emulator
@@ -46,7 +48,7 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
 - tapOn:
     id: "navIptv"
 - extendedWaitUntil:
-    visible: "أضيف حديثًا — أفلام"
+    visible: ".*[1-9][0-9]* قناة • [1-9][0-9]* فيلم • [1-9][0-9]* مسلسل.*"
     timeout: 120000
 - swipe:
     start: 3%, 83%
@@ -98,6 +100,6 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
     text: "خلّيني هنا"
     optional: true
 - extendedWaitUntil:
-    visible: "أضيف حديثًا — أفلام"
+    visible: ".*[1-9][0-9]* قناة • [1-9][0-9]* فيلم • [1-9][0-9]* مسلسل.*"
     timeout: 60000
 - takeScreenshot: player-back-home
