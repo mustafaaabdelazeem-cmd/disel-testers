@@ -10,8 +10,10 @@
 # The folders drawer button («الأقسام والقنوات») lives in the search row,
 # which is HIDDEN on the IPTV home until the top-bar search icon
 # (btnIptvSearchTop) opens it — tap the icon first.
-# «كل الأفلام» sits below the fold; wait for the loaded marker
-# («أضيف حديثًا — أفلام») instead of waiting for it on screen.
+# «كل الأفلام» sits below the fold; wait for the counts line
+# (all three buckets non-zero) instead of waiting for it on screen.
+# v47 (run 48450989270): the «أضيف حديثًا — أفلام» marker cannot
+# arbitrate publish — it never appeared despite 30,056 published films.
 appId: com.disel.launcher
 name: Folder names visible — drawer and settings
 ---
@@ -19,7 +21,7 @@ name: Folder names visible — drawer and settings
 - tapOn:
     id: "navIptv"
 - extendedWaitUntil:
-    visible: "أضيف حديثًا — أفلام"
+    visible: ".*[1-9][0-9]* قناة • [1-9][0-9]* فيلم • [1-9][0-9]* مسلسل.*"
     timeout: 120000
 - tapOn:
     id: "btnIptvSearchTop"
