@@ -2,10 +2,10 @@
 # (v43 P0 split — NEW file). This used to be the tail of iptv-grid.yaml,
 # behind one 2400 s marker wait that failed runs 18/19/20 by <1 min.
 # The publish wait now lives in run-gate.sh's poll loop; this flow only
-# proves the SAVED library shows immediately on re-open: the marker must
-# be visible within 120 s, because the poll already confirmed the library
-# published. If this 120 s wait fails, the library is not rendering on
-# re-open (an app problem), not a slow panel.
+# proves the SAVED library shows immediately on re-open: the counts line
+# (all three buckets non-zero) must be visible within 120 s, because the
+# poll already confirmed the library published. If this 120 s wait fails,
+# the library is not rendering on re-open (an app problem), not a slow panel.
 # Runs after the poll in the same Maestro session — no clearState, so the
 # account and the loaded library carry over. Ends on the films grid — the
 # workflow dumps the screen right after this flow.
@@ -25,7 +25,7 @@ name: IPTV films grid — full, not 2 films (after library published)
 - tapOn:
     id: "navIptv"
 - extendedWaitUntil:
-    visible: "أضيف حديثًا — أفلام"
+    visible: ".*[1-9][0-9]* قناة • [1-9][0-9]* فيلم • [1-9][0-9]* مسلسل.*"
     timeout: 120000
 - swipe:
     start: 3%, 83%
