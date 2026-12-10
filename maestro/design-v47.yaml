@@ -1,0 +1,89 @@
+# Disel gate — Layer 1 (Maestro). v47 design pass: the details page
+# (brush buttons, no trailing dot on the trailer label), the Settings
+# match, light-mode Home, and the Sections hub. Screenshots are reviewed
+# by Muse against the approved preview pages; the asserts pin the labels
+# the design items changed. Ends back on Dark (the app default) and Home.
+# TUNING: same onboarding preamble as the other guide flows (fresh
+# install -> «حفظ والبدء» -> «تخطّي» -> Home «رائج الآن»); the search
+# box hint is dynamic, so tap it by id (etSearch) and type; «لوبين»
+# sits below «Political Lupin» in results, so scroll until visible.
+# Settings opens from the top-bar gear (topSettings); «وضع المظهر»
+# opens the theme picker («فاتح» / «داكن»). The Sections hub opens
+# from the bottom nav (navApps); its top card reads «اربط موبايلك
+# بالتلفزيون». Splash is NOT covered here (timing-racy on a cold
+# start) — it is a device-check item in the findings report.
+appId: com.disel.launcher
+name: Design v47 — details, Settings, light Home, Sections hub
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+# Details page: search Lupin, open it, assert both brush buttons' labels.
+- tapOn:
+    id: "topSearch"
+- tapOn:
+    id: "etSearch"
+- inputText: "Lupin"
+- scrollUntilVisible:
+    element: "لوبين"
+    timeout: 30000
+    direction: DOWN
+- tapOn: "لوبين"
+- extendedWaitUntil:
+    visible: "شاهد الآن"
+    timeout: 30000
+- assertVisible: "شاهد الآن"
+- assertVisible: "المقطع الدعائي"
+- takeScreenshot: design-details
+# Back to Home, then Settings: title + light mode, then back to Dark.
+- back
+- tapOn:
+    id: "navHome"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- tapOn:
+    id: "topSettings"
+- extendedWaitUntil:
+    visible: "الإعدادات"
+    timeout: 15000
+- assertVisible: "الإعدادات"
+- takeScreenshot: design-settings
+- tapOn: "وضع المظهر"
+- tapOn: "فاتح"
+- back
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- takeScreenshot: design-home-light
+- tapOn:
+    id: "topSettings"
+- tapOn: "وضع المظهر"
+- tapOn: "داكن"
+- back
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+# Sections hub: the top card + the six-item grid.
+- tapOn:
+    id: "navApps"
+- extendedWaitUntil:
+    visible: "اربط موبايلك بالتلفزيون"
+    timeout: 15000
+- assertVisible: "اربط موبايلك بالتلفزيون"
+- takeScreenshot: design-sections
+- tapOn:
+    id: "navHome"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
