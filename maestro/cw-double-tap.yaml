@@ -13,8 +13,15 @@
 # player, the flow returns to the IPTV home, which proves the
 # exit-confirm dismiss works.
 # Runs after iptv-grid in the same session — no clearState.
-# TUNING: the point tap is layout-dependent (first poster in the
-# «كل الأفلام» grid). Adjust the coordinates from the first run's screenshots.
+# TUNING: the point tap is layout-dependent (first poster in the vod
+# section grid). Adjust the coordinates from the first run's screenshots.
+# The two backs land on the IPTV exit-confirm dialog («الخروج من
+# IPTV… متأكد؟») instead of the IPTV home — dismiss it and stay in
+# IPTV. Round-12: the dismiss button reads "Stay here" on the emulator
+# — its locale is English (values-en/strings.xml stay = "Stay here";
+# default = «خلّيني هنا»). Tap BOTH texts, each optional: whichever
+# locale the dialog is in, one of them dismisses it and the other
+# silently skips.
 # The «الصوت والترجمة» label is the player control bar, seen on device.
 # On the emulator the bar renders ENGLISH labels instead ("AUDIO &
 # SUBTITLES", "CHANNELS", "RETRY" — the app's own strings like «السرعة»
@@ -23,23 +30,23 @@
 # The player also shows a one-time "Viewing full screen / Got it" system
 # overlay on first fullscreen — dismiss it with an optional tap so it
 # does not cover the final screenshot.
-# «كل الأفلام» sits below the fold; wait for the counts line
-# (all three buckets non-zero) and swipe once to reveal the grid header.
-# v47 (run 48450989270): the «أضيف حديثًا — أفلام» marker cannot
-# arbitrate publish — it never appeared despite 30,056 published films.
-# The two backs land on the IPTV exit-confirm dialog («الخروج من
-# IPTV… متأكد؟») instead of the IPTV home — dismiss it and stay in
-# IPTV. Round-12: the dismiss button reads "Stay here" on the emulator
-# — its locale is English (values-en/strings.xml stay = "Stay here";
-# default = «خلّيني هنا»). Tap BOTH texts, each optional: whichever
-# locale the dialog is in, one of them dismisses it and the other
-# silently skips.
-# Do NOT use scroll / scrollUntilVisible here: their swipes start at screen
-# center, which is the «أضيف حديثًا» poster row — the swipe taps a poster
-# and opens its details dialog instead (proven twice: runs 48092794894 and
-# 48097306374 both opened the Wildwood dialog). The edge swipe at x=3% runs
-# down the screen's left margin, outside the poster grid, so it cannot tap
-# anything. NOTE: Maestro's swipe takes "x%, y%" STRINGS — a [x, y] list
+# «كل الأفلام» is a section header on the IPTV HOME (home section, vod
+# tab) — it sits below the fold, after the hero + «أضيف حديثًا» row
+# (verified in the app source: renderHome only; the run 48498667244
+# poll dump shows the home top with no «كل الأفلام» in the hierarchy).
+# v47 harness (run 48498667244): do NOT swipe the home to reveal it.
+# The edge swipe at x=3% was documented as "cannot tap anything", but
+# run 48498667244 disproved that: the swipe-down started at (3%, 83%)
+# on the full-width hero/«مباشر دلوقتي» card and opened a Soorpanagai
+# (2023) details dialog. Center swipes are worse (they opened the
+# Wildwood dialog twice: runs 48092794894 and 48097306374).
+# Instead open the films section DIRECTLY: tap btnIptvMovies (bottom
+# bar «أفلام») — pickSection("vod") renders the 2-column poster grid
+# straight away, no swipe, no fold. The section has no «كل الأفلام»
+# header, so wait for its counts line («الأفلام • 30219») instead.
+# The first poster sits at (25%, 78%) in that grid: the CW row above it
+# ends ~70% down the screen, so the first poster row is centred ~78%.
+# NOTE: Maestro's swipe takes "x%, y%" STRINGS — a [x, y] list
 # breaks its parser (run 48103263667: all 3 IPTV flows failed to parse).
 appId: com.disel.launcher
 name: Player opens without HLS error (CW entry + PiP are device-test)
@@ -50,11 +57,12 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
 - extendedWaitUntil:
     visible: ".*[1-9][0-9]* قناة • [1-9][0-9]* فيلم • [1-9][0-9]* مسلسل.*"
     timeout: 120000
-- swipe:
-    start: 3%, 83%
-    end: 3%, 21%
+# Direct films-section reveal (no swipe — see header): the vod section
+# renders the poster grid straight away; wait for its counts line.
+- tapOn:
+    id: "btnIptvMovies"
 - extendedWaitUntil:
-    visible: "كل الأفلام"
+    visible: ".*الأفلام • [1-9][0-9]*.*"
     timeout: 15000
 - tapOn:
     point: "25%, 78%"
@@ -91,6 +99,8 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
 - assertNotVisible:
     text: ".*ClassNotFoundException.*"
 # Return to the IPTV home: proves the exit-confirm dismiss works.
+# The section is still vod (pickSection persists), so wait for the vod
+# counts line, not the home's three-bucket line.
 - back
 - back
 - tapOn:
@@ -100,6 +110,6 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
     text: "خلّيني هنا"
     optional: true
 - extendedWaitUntil:
-    visible: ".*[1-9][0-9]* قناة • [1-9][0-9]* فيلم • [1-9][0-9]* مسلسل.*"
+    visible: ".*الأفلام • [1-9][0-9]*.*"
     timeout: 60000
 - takeScreenshot: player-back-home

@@ -14,12 +14,20 @@
 # (all three buckets non-zero) instead of waiting for it on screen.
 # v47 (run 48450989270): the «أضيف حديثًا — أفلام» marker cannot
 # arbitrate publish — it never appeared despite 30,056 published films.
+# v47 harness (run 48498667244): tap btnIptvHome FIRST — the horror
+# flow now ends on an OPEN folder grid, where the counts line reads
+# just «الأفلام», not the three-bucket line, and navIptv is a no-op
+# when IPTV is already showing (MainActivity.show() early-returns on
+# the same tag). pickSection("home") clears the open folder and renders
+# the home, so the counts wait below passes.
 appId: com.disel.launcher
 name: Folder names visible — drawer and settings
 ---
 - launchApp
 - tapOn:
     id: "navIptv"
+- tapOn:
+    id: "btnIptvHome"
 - extendedWaitUntil:
     visible: ".*[1-9][0-9]* قناة • [1-9][0-9]* فيلم • [1-9][0-9]* مسلسل.*"
     timeout: 120000

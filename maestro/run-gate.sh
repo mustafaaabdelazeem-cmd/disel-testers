@@ -228,7 +228,16 @@ poll_iptv_library() {
 }
 IPTV_RC=0
 [ "$IPTV_FLOW_RC" -eq 0 ] || IPTV_RC=1
-poll_iptv_library; [ "$?" -eq 0 ] || IPTV_RC=1
+# v47 harness (run 48498667244): the poll's own result is the publish
+# arbiter — keep it separate from IPTV_RC. The films check below is
+# gated on POLL_RC, NOT IPTV_RC: in run 48498667244 the poll printed
+# "library published" 3 ms BEFORE the script skipped the films check
+# with "never published", because IPTV_RC was already 1 from the iptv
+# FLOW failing on a stale folder-name assert. "Iptv flow failed" and
+# "library never published" are different facts — conflating them
+# skips the grid check on a published library.
+poll_iptv_library; POLL_RC=$?
+[ "$POLL_RC" -eq 0 ] || IPTV_RC=1
 
 # Direct check for the 2-film grid bug (v43 P0: title-text evidence).
 # A film/series cell renders its title as a TextView ("NAME - YYYY");
@@ -264,10 +273,13 @@ count_grid_titles() {
 # a dump taken before publish is the login form, and checking it would
 # repeat the runs 18/19/20 artifact (a publish failure misread as a
 # 2-film verdict). The films flow re-opens the IPTV tab and proves the
-# SAVED library shows immediately (120 s marker wait). Ends on the films
-# grid — the workflow dumps the screen right after this flow.
+# SAVED library shows immediately (120 s counts-line wait). Ends on the
+# films grid — the workflow dumps the screen right after this flow.
+# v47 harness (run 48498667244): gated on POLL_RC (the poll's result),
+# not IPTV_RC — see the note above the poll call. The else branch's
+# "never published" message is now true by construction.
 GRID_RC=0
-if [ "$IPTV_RC" -eq 0 ]; then
+if [ "$POLL_RC" -eq 0 ]; then
   run_flow maestro-iptv-films-junit.xml maestro/iptv-grid-films.yaml; FILMS_RC=$?
   [ "$FILMS_RC" -eq 0 ] || IPTV_RC=1
   dismiss_anr_dialogs
@@ -282,7 +294,11 @@ if [ "$IPTV_RC" -eq 0 ]; then
   # The login-form guard is the runs 18/19/20 artifact: a dump of the Xtream
   # login form means the library has NOT published — that is a publish
   # failure, not a 2-film verdict, so it gets its own message.
-  if grep -q "اختار اللي يعجبك" window_dump_films.xml || ! grep -q "كل الأفلام" window_dump_films.xml; then echo "::error::films dump is not the films grid screen"; GRID_RC=1; fi
+  # v47 harness (run 48498667244): the films flow now ends on the vod
+  # SECTION (btnIptvMovies), whose counts line reads «الأفلام • N» —
+  # the «كل الأفلام» header exists only on the home section, so the
+  # screen guard checks the vod counts line instead.
+  if grep -q "اختار اللي يعجبك" window_dump_films.xml || ! grep -qE "الأفلام • [1-9][0-9]*" window_dump_films.xml; then echo "::error::films dump is not the films grid screen"; GRID_RC=1; fi
   if grep -q "Xtream Codes" window_dump_films.xml; then echo "::error::films dump is the IPTV login form — the library has not published yet (not a 2-film verdict)"; GRID_RC=1; fi
   if [ "$FILMS_TITLES" -le 2 ]; then echo "::error::films grid shows only $FILMS_TITLES titled cells (2-film bug)"; GRID_RC=1; fi
 else
@@ -298,14 +314,25 @@ HORROR_TITLES=$(count_grid_titles window_dump_horror.xml)
 HORROR_POSTERS=$(count_poster_images window_dump_horror.xml)
 echo "horror-grid titled cells: $HORROR_TITLES (poster-sized images: $HORROR_POSTERS)" | tee -a "$GITHUB_STEP_SUMMARY"
 # Horror screen guard (round 12): NO text guard here. The folder's display
-# name ("VOD | AR - أفلام اجنبي رعب") never appears on the grid screen —
+# name («Horror رعب») never appears on the grid screen —
 # it shows only film titles (run 14: the old "رعب" grep failed on full
 # grids with 6–8 posters). The real validation is the onboarding check
-# below + the count>2 check; the films guard ("كل الأفلام" must be
-# present) is correct and stays.
+# below + the count>2 check; the films guard (vod counts line «الأفلام • N»
+# must be present) is correct and stays.
 if grep -q "اختار اللي يعجبك" window_dump_horror.xml; then echo "::error::horror dump is not the Horror grid screen"; GRID_RC=1; fi
 if grep -q "Xtream Codes" window_dump_horror.xml; then echo "::error::horror dump is the IPTV login form — the library has not published yet (not a 2-film verdict)"; GRID_RC=1; fi
-if [ "$HORROR_TITLES" -le 2 ]; then echo "::error::horror grid shows only $HORROR_TITLES titled cells (2-film bug)"; GRID_RC=1; fi
+# v47 harness (run 48498667244): the titles count is only meaningful on
+# a grid screen. If the horror FLOW failed, it died before opening the
+# folder (run 48498667244: the dump was the IPTV home + folders drawer,
+# 0 titles — expected, not the 2-film bug), so skip the count check
+# with a clear message instead of misreporting the bug. The flow's own
+# HORROR_RC already fails the gate.
+if grep -q "شاهد الآن" window_dump_horror.xml; then echo "::error::horror dump is a details dialog, not the Horror grid screen (a swipe may have opened it — see horror flow)"; GRID_RC=1; fi
+if [ "$HORROR_RC" -eq 0 ]; then
+  if [ "$HORROR_TITLES" -le 2 ]; then echo "::error::horror grid shows only $HORROR_TITLES titled cells (2-film bug)"; GRID_RC=1; fi
+else
+  echo "horror grid check skipped — horror flow failed before reaching the grid (see horror flow above); not a 2-film verdict" | tee -a "$GITHUB_STEP_SUMMARY"
+fi
 
 # Folder names + CW double-tap (same session, no clearState).
 run_flow maestro-folder-junit.xml maestro/folder-names.yaml; REST_FOLDER=$?

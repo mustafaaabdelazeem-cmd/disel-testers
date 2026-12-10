@@ -4,11 +4,13 @@
 # The flow re-opens the IPTV tab first, so it self-positions even if a
 # previous flow left the app elsewhere. Ends on the Horror grid — the
 # workflow dumps the screen right after this flow.
-# TUNING: the folder row text is the GATE panel's category name — this
-# panel has NO «رعب Horror» folder (run 48118917919: typing «رعب» filters
-# to «كل الفولدرات» + «VOD | AR - أفلام اجنبي رعب» only). The user's own
-# panel HAS «رعب Horror» (2,049 films) — different panels, different names.
-# If the gate panel generation changes, adjust the string.
+# TUNING: the folder row text is the CLEANED display name — the v45
+# iptvCleanName prefix strip changed drawer names, so typing «رعب»
+# filters to «كل الفولدرات» + «Horror رعب» (2,098 films on run
+# 48498667244). The old comment (run 48118917919) named the raw server
+# name «VOD | AR - أفلام اجنبي رعب» — that string never appears on the
+# v46 APK and the assert failed on it in run 48498667244. Assert/tap the
+# cleaned name.
 # The drawer holds 174 film folders — filter with the search box instead
 # of scrolling (see below).
 # The folders drawer button («الأقسام والقنوات») lives in the search row,
@@ -21,6 +23,12 @@
 # / lazily rendered) and never appeared despite 30,056 published films,
 # so it cannot arbitrate publish; the counts line sits at the top of
 # the IPTV home and is always visible.
+# v47 harness (run 48498667244): tap btnIptvHome FIRST — the films flow
+# now ends on the vod section (see iptv-grid-films.yaml), where the
+# counts line reads «الأفلام • 30219», not the three-bucket line, and
+# navIptv is a no-op when IPTV is already showing (MainActivity.show()
+# early-returns on the same tag). Without the home tap the counts wait
+# below fails on the vod section.
 # Do NOT scroll the drawer to find «رعب Horror»: the drawer search field
 # auto-focuses on open, so the soft keyboard covers the bottom half of the
 # screen and scrollUntilVisible never reaches the row (run 48097306374).
@@ -32,6 +40,8 @@ name: IPTV Horror folder — grid is full
 - launchApp
 - tapOn:
     id: "navIptv"
+- tapOn:
+    id: "btnIptvHome"
 - extendedWaitUntil:
     visible: ".*[1-9][0-9]* قناة • [1-9][0-9]* فيلم • [1-9][0-9]* مسلسل.*"
     timeout: 120000
@@ -45,9 +55,9 @@ name: IPTV Horror folder — grid is full
 - inputText: "رعب"
 - hideKeyboard
 - extendedWaitUntil:
-    visible: "VOD | AR - أفلام اجنبي رعب"
+    visible: "Horror رعب"
     timeout: 15000
-- tapOn: "VOD | AR - أفلام اجنبي رعب"
+- tapOn: "Horror رعب"
 - waitForAnimationToEnd
 - swipe:
     start: 3%, 83%

@@ -30,7 +30,12 @@ for key in "$OUT"/enc/*/*.key.bin; do
   if printf '%s\n' "$LISTV" | grep -E '^l' >/dev/null; then
     rm -f "$tgz"; echo "::error::refusing $name: the archive contains a symlink"; exit 1
   fi
-  tar xzf "$tgz" -C "$OUT/$name"
+  # v47 harness (run 48498667244): --no-same-owner — the archives were
+  # built on the runner as uid 1001, so a plain extract warns on every
+  # chown, tar exits non-zero, and `set -e` kills the loop after the
+  # first persona. The monitor had to decrypt all 10 personas manually
+  # with the same flag.
+  tar xzf "$tgz" --no-same-owner -C "$OUT/$name"
   rm -f "$tgz"
   # no agent-output.json: no agent ran (map=robot, the map maker with no model)
   [ -f "$OUT/$name/results/agent-output.json" ] && python3 -c "" 2>/dev/null && python3 "$(dirname "$0")/agent_status.py" "$OUT/$name/results/agent-output.json" "$OUT/$name/results/agent-errors.txt" "$name" || true
