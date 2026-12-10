@@ -69,15 +69,17 @@ name: Watch in IPTV — search & play from a title (library not loaded)
     direction: UP
     optional: true
 - takeScreenshot: iptv-watch-button
-- tapOn: "ابحث وشغّل من IPTV"
-  optional: true
+- tapOn:
+    text: "ابحث وشغّل من IPTV"
+    optional: true
 - scrollUntilVisible:
     element: "تشغيل من IPTV"
     timeout: 10000
     direction: UP
     optional: true
-- tapOn: "تشغيل من IPTV"
-  optional: true
+- tapOn:
+    text: "تشغيل من IPTV"
+    optional: true
 # v44 (d2): the search tap starts the priority search — the button shows
 # the searching state while cache -> snapshot -> live stream run. The
 # direct-play tap opens the player instead. Either outcome is a pass:

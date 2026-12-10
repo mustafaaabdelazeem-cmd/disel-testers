@@ -151,6 +151,27 @@ navigate_to_iptv_home() {
     done
     attempt=$((attempt + 1))
   done
+  # v47 harness (run 48519319520): the open-folder screen has NO bottom
+  # nav, so navIptv can never be found and Back presses never return
+  # home — the poll looped 2h23m on this. If the app is in the
+  # FOREGROUND on a no-nav screen, relaunch it (lands on a screen with
+  # the bottom nav) and check the counts line once more before giving
+  # up. (The outer poll already relaunches when the app is NOT in the
+  # foreground; this is the foreground counterpart. One relaunch per
+  # navigate call, so the escape is bounded by the poll budget.)
+  adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
+  adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
+  if grep -q 'package="com.disel.launcher"' window_dump_poll.xml 2>/dev/null \
+     && ! grep -q 'resource-id="com.disel.launcher:id/navIptv"' window_dump_poll.xml 2>/dev/null; then
+    echo "iptv poll: foreground on a no-nav screen — relaunching app to recover" | tee -a "$GITHUB_STEP_SUMMARY"
+    adb shell am start -n com.disel.launcher/.MainActivity >/dev/null 2>&1
+    sleep 10
+    adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
+    adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
+    if grep -qE "$COUNTS_RE" window_dump_poll.xml 2>/dev/null; then
+      return 0
+    fi
+  fi
   echo "iptv poll: WARNING — could not reach the IPTV home after 3 attempts" | tee -a "$GITHUB_STEP_SUMMARY"
   return 1
 }
