@@ -115,6 +115,31 @@ poll_iptv_library() {
       adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
       adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
     fi
+    # v47 harness (run 24): the app can stay in the FOREGROUND on the
+    # wrong screen — the failed watch flow strands it on the Lupin
+    # details page («شاهد الآن»), and the poll then dumps that page for
+    # 50 min and never sees the marker. If the dump belongs to Disel
+    # AND shows the details page, navigate back to the IPTV home by
+    # tapping the navIptv bottom-nav item (parse its center from the
+    # dump XML bounds); if its coords cannot be parsed (e.g. the
+    # player is up and there is no bottom nav), press Back instead.
+    # Only navigate when on a wrong screen; a dump already on the IPTV
+    # home is left untouched. Poll budget unchanged (50 x 60 s).
+    if grep -q 'package="com.disel.launcher"' window_dump_poll.xml 2>/dev/null && grep -q "شاهد الآن" window_dump_poll.xml 2>/dev/null; then
+      echo "iptv poll: on details page, not IPTV home — navigating back" | tee -a "$GITHUB_STEP_SUMMARY"
+      NAV_LINE=$(grep 'resource-id="com.disel.launcher:id/navIptv"' window_dump_poll.xml 2>/dev/null | head -1)
+      NAV_BOUNDS=$(echo "$NAV_LINE" | grep -o 'bounds="\[[0-9,]*\]\[[0-9,]*\]"' 2>/dev/null)
+      if [ -n "$NAV_BOUNDS" ]; then
+        NAV_CX=$(echo "$NAV_BOUNDS" | awk -F'[^0-9]+' '{print int(($2+$4)/2)}')
+        NAV_CY=$(echo "$NAV_BOUNDS" | awk -F'[^0-9]+' '{print int(($3+$5)/2)}')
+        adb shell input tap "$NAV_CX" "$NAV_CY" >/dev/null 2>&1
+      else
+        adb shell input keyevent 4 >/dev/null 2>&1
+      fi
+      sleep 5
+      adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
+      adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
+    fi
     local prog
     prog=$(grep -o 'بحدّث[^"]*' window_dump_poll.xml 2>/dev/null | head -1)
     if [ -n "$prog" ] && [ "$prog" != "$seen" ]; then

@@ -44,8 +44,9 @@
 #
 # TUNING: the field hints («رابط السيرفر» / «اسم المستخدم» / «كلمة السر») and
 # the «حفظ القايمة» button are the exact strings from the app source.
-# First login shows the folder picker («اختار الفولدرات») — the library does
-# NOT load until it is dismissed; «تخطي» keeps every folder visible.
+# First login shows the folder picker («اختار الفولدرات») — it appears
+# when the first load COMPLETES (run 24: 96 s after Save), and completion
+# hides the progress line; «تخطي» keeps every folder visible.
 # The categories fetch before the picker is slow on the emulator too —
 # give the picker 4 minutes.
 # The flow ends back on the IPTV home (one Back from the folder grid) so
@@ -83,17 +84,22 @@ name: IPTV library — login, folder picker, fetch launched
 - tapOn: "كلمة السر"
 - inputText: ${IPTV_PASS}
 - tapOn: "حفظ القايمة"
-- extendedWaitUntil:
-    visible: "اختار الفولدرات"
-    timeout: 240000
-- tapOn: "تخطي"
-# v44 (a/b): the first-load progress line is up already — the Save load
-# reports through the bus now, so «بحدّث…» is visible within seconds of
-# the picker dismissal, while the big buckets are still streaming.
+# v47 harness (run 24): assert the first-load progress line HERE, right
+# after Save, BEFORE the folder-picker wait. The line is visible only
+# DURING the load: the picker is shown in the load-completion handler,
+# and completion calls setLoading(false), which hides the line — so
+# asserting «بحدّث» after dismissing the picker (the old order) is
+# structurally unpassable. The v44 (a/b) mechanism: the Save load reports
+# through the bus now, so «بحدّث…» is visible within seconds of Save
+# while the big buckets are still streaming.
 - extendedWaitUntil:
     visible: "بحدّث"
     timeout: 60000
 - takeScreenshot: iptv-progress-line
+- extendedWaitUntil:
+    visible: "اختار الفولدرات"
+    timeout: 240000
+- tapOn: "تخطي"
 # v44 (a): folders from the streamed categories — open the drawer and
 # prove it lists folders within seconds, not after the whole fetch.
 - tapOn:
