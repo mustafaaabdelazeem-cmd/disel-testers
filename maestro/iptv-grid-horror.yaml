@@ -14,8 +14,13 @@
 # The folders drawer button («الأقسام والقنوات») lives in the search row,
 # which is HIDDEN on the IPTV home until the top-bar search icon
 # (btnIptvSearchTop) opens it — tap the icon first.
-# «كل الأفلام» sits below the fold; wait for the loaded marker
-# («أضيف حديثًا — أفلام») instead of waiting for it on screen.
+# «كل الأفلام» sits below the fold; wait for the counts line
+# («15740 قناة • 30056 فيلم • 8993 مسلسل», all three buckets
+# non-zero) instead of waiting for it on screen. v47 (run 48450989270):
+# the «أضيف حديثًا — أفلام» marker is layout-dependent (below the fold
+# / lazily rendered) and never appeared despite 30,056 published films,
+# so it cannot arbitrate publish; the counts line sits at the top of
+# the IPTV home and is always visible.
 # Do NOT scroll the drawer to find «رعب Horror»: the drawer search field
 # auto-focuses on open, so the soft keyboard covers the bottom half of the
 # screen and scrollUntilVisible never reaches the row (run 48097306374).
@@ -28,7 +33,7 @@ name: IPTV Horror folder — grid is full
 - tapOn:
     id: "navIptv"
 - extendedWaitUntil:
-    visible: "أضيف حديثًا — أفلام"
+    visible: ".*[1-9][0-9]* قناة • [1-9][0-9]* فيلم • [1-9][0-9]* مسلسل.*"
     timeout: 120000
 - tapOn:
     id: "btnIptvSearchTop"
