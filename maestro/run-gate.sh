@@ -385,7 +385,16 @@ if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then
   # ANR slice of logcat so the next ANR names its culprit. All
   # guarded — a failed capture must never fail the gate itself.
   adb root >/dev/null 2>&1 || true
+  # v47 (gate run 48673667735): the traces cat came back 0 bytes — adb
+  # root restarts adbd, so the cat can race the restart; wait for the
+  # device, then retry once if the file is still empty. The ANR also
+  # lands in DropBox (data_app_anr) — pull that as a second source for
+  # the main-thread stack. All guarded — a failed capture must never
+  # fail the gate itself.
+  adb wait-for-device >/dev/null 2>&1 || true
   adb shell cat /data/anr/traces.txt > anr-traces.txt 2>/dev/null || true
+  if [ ! -s anr-traces.txt ]; then sleep 2; adb shell cat /data/anr/traces.txt > anr-traces.txt 2>/dev/null || true; fi
+  adb shell dumpsys dropbox --print data_app_anr 2>/dev/null | head -400 > anr-dropbox.txt 2>/dev/null || true
   adb shell dumpsys meminfo com.disel.launcher > anr-meminfo.txt 2>/dev/null || true
   adb logcat -d 2>/dev/null | grep -A 80 "ANR in com.disel.launcher" | head -200 > anr-logcat.txt 2>/dev/null || true
 fi
