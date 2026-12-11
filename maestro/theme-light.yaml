@@ -2,8 +2,11 @@
 # every title readable; then back to Dark. Maestro cannot assert colours,
 # so the screenshots are reviewed by Muse (Home, IPTV entry form, Settings
 # in each mode). Ends on Dark, the app default.
-# TUNING: tapping «وضع المظهر» opens the theme picker; «فاتح» / «داكن» are
-# its options. Top-bar buttons are icon-only (no text labels): the gear is
+# TUNING (v48): the old «وضع المظهر» theme card is GONE — «المظهر» is a
+# row in the Settings list now, showing the current value («داكن» /
+# «فاتح» / «يتبع الجهاز»); each tap cycles system -> light -> dark.
+# Fresh install starts dark, so two taps reach light, one more returns
+# to dark. Top-bar buttons are icon-only (no text labels): the gear is
 # tapped by id (topSettings); bottom tabs by id (navIptv etc.).
 # Back from IPTV does NOT leave IPTV — it opens the exit-confirm dialog
 # («الخروج من IPTV»); tap «اخرج من IPTV» to actually return to Home.
@@ -31,11 +34,15 @@ name: Theme light then dark — screenshots for colour review
 - tapOn:
     id: "topSettings"
 - extendedWaitUntil:
-    visible: "وضع المظهر"
+    visible: "الإعدادات"
     timeout: 15000
 - takeScreenshot: settings-dark
-- tapOn: "وضع المظهر"
-- tapOn: "فاتح"
+# v48: two taps on the «المظهر» row: dark -> system -> light. The
+# activity recreates on each tap and the Settings fragment is restored,
+# so the row is tappable again right away.
+- tapOn: "المظهر"
+- tapOn: "المظهر"
+- assertVisible: "فاتح"
 - back
 - extendedWaitUntil:
     visible: "رائج الآن"
@@ -55,8 +62,9 @@ name: Theme light then dark — screenshots for colour review
 - tapOn:
     id: "topSettings"
 - takeScreenshot: settings-light
-- tapOn: "وضع المظهر"
-- tapOn: "داكن"
+# v48: one tap back from light -> dark.
+- tapOn: "المظهر"
+- assertVisible: "داكن"
 - back
 - extendedWaitUntil:
     visible: "رائج الآن"
