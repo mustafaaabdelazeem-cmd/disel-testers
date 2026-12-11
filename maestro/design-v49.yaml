@@ -65,6 +65,14 @@ name: Design v49 — v48 design + rating chip on cards + comments section
     timeout: 30000
     direction: DOWN
 - assertVisible: "تقييمات وتعليقات"
+# Run-1 fix (harness-only): the section title scrolls into view, but the
+# «تسجيل الدخول» button sits several rows below it (average + stars +
+# prompt) — below the fold. Scroll the button itself into view first
+# (same class as the v48 run-3 Interstellar-meta fix).
+- scrollUntilVisible:
+    element: "تسجيل الدخول"
+    timeout: 30000
+    direction: DOWN
 - assertVisible: "تسجيل الدخول"
 - takeScreenshot: design-details-comments
 # Back to Home, then Settings: title + the first rows, then cycle
