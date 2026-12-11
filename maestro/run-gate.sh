@@ -63,11 +63,13 @@ run_flow maestro-episodes-junit.xml maestro/episode-play-buttons.yaml; GUIDE_EP=
 run_flow maestro-theme-junit.xml maestro/theme-light.yaml; GUIDE_THEME=$?
 run_flow maestro-nav-junit.xml maestro/bottom-nav.yaml; GUIDE_NAV=$?
 
-# v47 design pass: details page (brush buttons, no trailer dot),
-# Settings match, light-mode home, Sections hub — see design-v47.yaml.
+# v48 design pass: thin-line icons + nav labels, English titles on
+# the details page, Settings 15 rows (المظهر cycles the mode), light
+# Home with Top lists + genre Top rows, restructured Sections hub,
+# Remote screen in light mode — see design-v48.yaml.
 # Runs before the IPTV login so the IPTV flows still get a clean
 # session; ends back on Dark (the app default).
-run_flow maestro-design-junit.xml maestro/design-v47.yaml; DESIGN_RC=$?
+run_flow maestro-design-junit.xml maestro/design-v48.yaml; DESIGN_RC=$?
 
 # IPTV login + fetch launch (v43 P0: the flow only LAUNCHES the fetch —
 # it no longer waits for the loaded library; see iptv-grid.yaml).
