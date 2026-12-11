@@ -1,3 +1,18 @@
+## 48 (2026-12-11)
+
+- **VLC-only player**: ExoPlayer removed entirely (ExoEngine / HlsRetry / TrackPolicy + all 8 media3 jars deleted; dual-engine branching, engine setting and fallback notices gone). The player is VLC from the start — no switch toast, no fallback. 32-bit devices have no player now (VLC natives ship arm64-v8a + x86_64 only); the gate emulator is x86_64.
+- **Thin-line icons**: 46 vectors regenerated from the icons preview (stroke 1.7, 24x24, round caps/joins, no baked tint) and swapped in everywhere; bottom nav has visible labels inside the items (preview-spec markNav: gold on warm chip in light, white on red pill in dark; football never tinted).
+- **IPTV light mode**: whole surface painted white + gold — top icon buttons, «الأقسام والقنوات» + «المفضلة بس» pills, save/clear/demo buttons, initial tab + bottom-bar paint (the XML red pill on Home showed until the first tap).
+- **Home density**: Top lists (IMDb Top 50 films/series + Top Arab films/series) + per-genre Top rows (action/drama/comedy/thriller/crime/sci-fi/kids) now render in Disel too — Home is as full as Sections.
+- **Sections hub restructure**: top chrome removed (اشتراكاتي button, filter row, «مشترك في…» line); «الأنواع» + أفلام/مسلسلات filter live inside «حسب النوع»; اشتراكاتي + ترتيب المنصات moved into the منصاتي dialog (white + gold); connect card + hub cells bigger/taller.
+- **Remote screen**: androidtv wordmark fixed (was «tvandroid» — RTL flipped it; now LTR with the robot peeking half-cropped from the right edge); all 3 platform buttons transparent, outline-only (accent stroke when selected); code row hidden until the TV shows the 6-character code; numbered step headers; full light mode (new RemoteTheme reads disel_prefs directly — module stays Disel-import-free).
+- **Splash**: window background is now the composed splash (logo + slogan + developer baked in — the pre-first-frame paint was logo-only on black); overlay spinner is accent-tinted and 56dp.
+- **Settings**: exactly 15 rows (theme card + match-notifications card removed; «المظهر» is a row showing the current value, tap cycles the mode); 16dp radius + #ece5d4 border, beige #f6f0dd icon badges with 21dp gold thin-line icons, dark titles, muted end chevrons, 64dp rows.
+- **English title everywhere**: poster cards, hero and the details page now show the catalog English title under the Arabic one in the lighter font (details page no longer foreign-films-only).
+- **App icon**: monogram recomposed (same approved design) — D smaller with headroom above the antenna, «DISEL» narrower than the D, even spacing, slogan clear of the bottom edge.
+- **«أحدث أفلام IPTV» posters**: the Home row used a bespoke 16:9 box with a white-on-white fallback icon — now the shared portrait poster card (same as the IPTV library grid) with a visible tinted fallback.
+- **Gate harness**: new design-v48.yaml (see above) wired into run-gate.sh.
+
 ## 47 (2026-12-10)
 
 - **PiP audio-persists fix**: stale `pipConfirmed` flag + onStop early-return left the player stopped-but-alive with audio playing (v46 device video). onStop now releases when finishing, releases on PiP exit, and arms a watchdog on the auto-enter path; VLC release pauses/stops first; PiP logging added.
