@@ -1,0 +1,58 @@
+# Disel gate — Layer 1 (Maestro). v49 Dzol bot (Stage 1, LOCAL only).
+# Opens the floating Dzol button, asserts the chat opens with the
+# greeting + quick-reply chips, asks for tonight's pick by typing
+# "الليلة", and asserts Dzol answers (either a pick or the honest
+# no-subscription message — both are valid replies on a fresh install).
+# TUNING: same onboarding preamble as the other guide flows (fresh
+# install -> «حفظ والبدء» -> «تخطّي» -> Home «رائج الآن»). The FAB is
+# tapped by its contentDescription "دزول". The reply runs on a
+# background thread (Recommendations.forYou, local), so the assert
+# scrolls until the reply text is visible. Back dismisses the dialog
+# (setCancelable(true)) — never pushed onto the app back-stack.
+appId: com.disel.launcher
+name: Dzol v49 — open chat, greeting + chips, tonight's pick
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+# The floating Dzol button (contentDescription "دزول") opens the chat.
+- tapOn: "دزول"
+- extendedWaitUntil:
+    visible: "دزول"
+    timeout: 15000
+- assertVisible: "دزول"
+# The greeting is added on open (fresh install: no-history branch).
+- scrollUntilVisible:
+    element: ".*أهلاً! أنا دزول.*"
+    timeout: 15000
+    direction: DOWN
+# The quick-reply chips row: the first chip is visible without scrolling.
+- assertVisible: "اقترح عليّ"
+- takeScreenshot: dzol-chat-open
+# Ask for tonight's pick by typing (avoids scrolling the chips row to
+# the 7th chip). The input hint is "اكتب اسم عمل أو اسأل…".
+- tapOn: "اكتب اسم عمل أو اسأل…"
+- inputText: "الليلة"
+- tapOn: "إرسال"
+# Either a pick ("اختياري ليك الليلة …") or the honest empty message
+# ("مش لاقي اختيار …") — both prove Dzol answered locally.
+- scrollUntilVisible:
+    element: ".*(اختياري ليك الليلة|مش لاقي اختيار).*"
+    timeout: 30000
+    direction: DOWN
+- takeScreenshot: dzol-quickpick
+# Back dismisses the dialog; back on Home.
+- back
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
