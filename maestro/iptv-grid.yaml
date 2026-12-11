@@ -139,9 +139,19 @@ name: IPTV library — login, folder picker, fetch launched
     visible: "Horror رعب"
     timeout: 15000
 - tapOn: "Horror رعب"
+# v47 (gate run 48678679199): the «جاري تحميل باقي الفولدر…» line
+# shows ONLY while this folder's bucket is still streaming
+# (lazyFolderStillLoading) — this run's fetch had already finished by
+# the time the folder opened (the folders-early screenshot already
+# showed the final counts 15741 • 30484), so the line correctly never
+# appeared and the hard 120 s wait failed the flow. Make the wait
+# optional + short: when it appears we screenshot the mid-fetch state;
+# when the folder is already loaded we screenshot the loaded grid.
+# Either way the folder opens — that is what this step proves.
 - extendedWaitUntil:
     visible: "جاري تحميل باقي الفولدر"
-    timeout: 120000
+    timeout: 30000
+    optional: true
 - takeScreenshot: iptv-folder-mid-fetch
 # Back to the IPTV home so the publish poll (run-gate.sh) can see the
 # counts line when the library publishes.
