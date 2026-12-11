@@ -136,9 +136,9 @@ name: IPTV library — login, folder picker, fetch launched
 - inputText: "رعب"
 - hideKeyboard
 - extendedWaitUntil:
-    visible: "VOD | AR - أفلام اجنبي رعب"
+    visible: "Horror رعب"
     timeout: 15000
-- tapOn: "VOD | AR - أفلام اجنبي رعب"
+- tapOn: "Horror رعب"
 - extendedWaitUntil:
     visible: "جاري تحميل باقي الفولدر"
     timeout: 120000
