@@ -63,13 +63,19 @@ run_flow maestro-episodes-junit.xml maestro/episode-play-buttons.yaml; GUIDE_EP=
 run_flow maestro-theme-junit.xml maestro/theme-light.yaml; GUIDE_THEME=$?
 run_flow maestro-nav-junit.xml maestro/bottom-nav.yaml; GUIDE_NAV=$?
 
-# v48 design pass: thin-line icons + nav labels, English titles on
-# the details page, Settings 15 rows (المظهر cycles the mode), light
-# Home with Top lists + genre Top rows, restructured Sections hub,
-# Remote screen in light mode — see design-v48.yaml.
+# v49 design pass: everything v48 checks (thin-line icons + nav labels,
+# English titles on the details page, Settings 15 rows, light Home with
+# Top lists + genre Top rows, restructured Sections hub, Remote screen
+# in light mode) PLUS the v49 rating chip on poster cards and the
+# comments section on the details page — see design-v49.yaml.
 # Runs before the IPTV login so the IPTV flows still get a clean
 # session; ends back on Dark (the app default).
-run_flow maestro-design-junit.xml maestro/design-v48.yaml; DESIGN_RC=$?
+run_flow maestro-design-junit.xml maestro/design-v49.yaml; DESIGN_RC=$?
+
+# v49 Dzol bot (Stage 1, local only): floating button -> chat opens with
+# greeting + chips -> tonight's pick by typing "الليلة" -> Dzol answers.
+# Guide flow, no IPTV needed; runs before the IPTV login like design.
+run_flow maestro-dzol-junit.xml maestro/dzol.yaml; DZOL_RC=$?
 
 # IPTV login + fetch launch (v43 P0: the flow only LAUNCHES the fetch —
 # it no longer waits for the loaded library; see iptv-grid.yaml).
@@ -401,7 +407,7 @@ if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then
   adb logcat -d 2>/dev/null | grep -A 80 "ANR in com.disel.launcher" | head -200 > anr-logcat.txt 2>/dev/null || true
 fi
 
-echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV design=$DESIGN_RC iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC watch=$IPTV_WATCH_RC" | tee -a "$GITHUB_STEP_SUMMARY"
+echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV design=$DESIGN_RC dzol=$DZOL_RC iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC watch=$IPTV_WATCH_RC" | tee -a "$GITHUB_STEP_SUMMARY"
 
 # v47 (gate run 48682307307): two flows failed on a launchApp that
 # never brought the app forward (failure screenshots showed the Android
@@ -418,4 +424,4 @@ adb logcat -d 2>/dev/null | grep -a "FATAL\|AndroidRuntime" | grep -a "com.disel
 # are uploaded even when the gate is RED.
 cp -r ~/.maestro/tests ./maestro-tests 2>/dev/null || true
 
-[ "$GUIDE_COLD" -eq 0 ] && [ "$GUIDE_SEARCH" -eq 0 ] && [ "$GUIDE_EP" -eq 0 ] && [ "$GUIDE_THEME" -eq 0 ] && [ "$GUIDE_NAV" -eq 0 ] && [ "$DESIGN_RC" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_FOLDER" -eq 0 ] && [ "$REST_CW" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ] && [ "$IPTV_WATCH_RC" -eq 0 ]
+[ "$GUIDE_COLD" -eq 0 ] && [ "$GUIDE_SEARCH" -eq 0 ] && [ "$GUIDE_EP" -eq 0 ] && [ "$GUIDE_THEME" -eq 0 ] && [ "$GUIDE_NAV" -eq 0 ] && [ "$DESIGN_RC" -eq 0 ] && [ "$DZOL_RC" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_FOLDER" -eq 0 ] && [ "$REST_CW" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ] && [ "$IPTV_WATCH_RC" -eq 0 ]
