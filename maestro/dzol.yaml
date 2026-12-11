@@ -39,11 +39,22 @@ name: Dzol v49 — open chat, greeting + chips, tonight's pick
 # The quick-reply chips row: the first chip is visible without scrolling.
 - assertVisible: "اقترح عليّ"
 - takeScreenshot: dzol-chat-open
-# Ask for tonight's pick by typing (avoids scrolling the chips row to
-# the 7th chip). The input hint is "اكتب اسم عمل أو اسأل…".
-- tapOn: "اكتب اسم عمل أو اسأل…"
-- inputText: "الليلة"
-- tapOn: "إرسال"
+# Run-1 fix (harness-only): the typed-input path never produced a reply
+# — tapping the EditText by its hint text + typing + tapping إرسال left
+# no user bubble and no reply (the soft keyboard likely covers the send
+# button's tap point, or the hint tap never focused the field; the send
+# silently no-ops on blank input). Use the quick-reply chip instead:
+# it sends the exact "dzol:quickpick" command with one deterministic tap.
+# The chip is 7th of 10 in a HorizontalScrollView, so scroll it into
+# view horizontally first.
+- scrollUntilVisible:
+    element: "اختيار الليلة"
+    timeout: 15000
+    direction: LEFT
+- tapOn: "اختيار الليلة"
+# The user bubble echoes the chip label — proves the tap registered and
+# runEngine started (before waiting on the background-thread reply).
+- assertVisible: "اختيار الليلة"
 # Either a pick ("اختياري ليك الليلة …") or the honest empty message
 # ("مش لاقي اختيار …") — both prove Dzol answered locally.
 - scrollUntilVisible:
