@@ -75,6 +75,7 @@ name: Design v48 — icons, English titles, Settings rows, Home density, hub, Re
 - assertVisible: "اشتراكاتي"
 - assertVisible: "قائمتي"
 - assertVisible: "المظهر"
+- assertVisible: "تعديل الاشتراكات"
 - takeScreenshot: design-settings
 - tapOn: "المظهر"
 - tapOn: "المظهر"
@@ -91,6 +92,10 @@ name: Design v48 — icons, English titles, Settings rows, Home density, hub, Re
     timeout: 30000
     direction: DOWN
 - assertVisible: "IMDb Top 50 — أفلام"
+# v48 gate run 2: the poster meta line was clipped by the 210dp rows —
+# the Top-50 rank-1 card must show its English title underneath. Maestro
+# matches whole text, so the regex form (like the v47 «.*بحدّث.*» fix).
+- assertVisible: ".*Interstellar.*"
 - takeScreenshot: design-home-top-lists
 # Sections hub: the top card + «الأنواع» inside «حسب النوع»; the old
 # top chrome («اشتراكاتي» button) is gone from the hub.
