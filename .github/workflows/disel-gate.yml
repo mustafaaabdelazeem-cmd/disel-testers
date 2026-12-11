@@ -106,6 +106,7 @@ jobs:
             anr-meminfo.txt
             anr-logcat.txt
             anr-dropbox.txt
+            flow-failure-logcat.txt
           if-no-files-found: warn
           retention-days: 14
 
