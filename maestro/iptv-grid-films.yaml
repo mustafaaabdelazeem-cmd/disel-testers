@@ -28,6 +28,14 @@ appId: com.disel.launcher
 name: IPTV films grid — full, not 2 films (after library published)
 ---
 - launchApp
+# v47 (gate run 48682307307): Maestro's launchApp force-stops the app,
+# so the cold start takes ~14 s before the bottom nav exists — and the
+# bare tapOn below timed out at ~18 s twice when the emulator was loaded
+# (the failure screenshots showed the Android launcher, not the app).
+# Wait for Home first (60 s); the tap then finds the nav at once.
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 60000
 - tapOn:
     id: "navIptv"
 - extendedWaitUntil:
