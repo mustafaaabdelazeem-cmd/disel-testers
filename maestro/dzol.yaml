@@ -40,19 +40,21 @@ name: Dzol v49 — open chat, greeting + chips, tonight's pick
 # The quick-reply chips row: the first chip is visible without scrolling.
 - assertVisible: "اقترح عليّ"
 - takeScreenshot: dzol-chat-open
-# Run-3 fix (harness-only): scrollUntilVisible direction LEFT is a
-# no-op here — the chips row is RTL, so it already sits at its right
-# edge and the unseen chips extend to the LEFT; Maestro's scroll also
-# swipes from screen centre, which lands on the vertical messages
-# list, not the chips row (run-2 failure screenshot: the row never
-# moved, and the EditText autofill popup «الملء التلقائي» appeared
-# over its right end). Swipe right ON the chips row itself
-# (y≈1040 on the 1080x2400 gate emulator) to drag the left-side chips
-# into view — one 700px drag + fling lands «اختيار الليلة» (7th chip)
-# on screen (visible for scrollX ≈ 480–1700; max scrollX ≈ 1580).
+# Run-4 fix (harness-only): the run-3 `swipe` with array coordinates
+# (`start: [200, 1040]`) FAILED TO PARSE — Maestro's swipe takes
+# percentage STRINGS ("19%, 43%"), not arrays ("Parsing Failed at
+# dzol.yaml:53:3", dzol RC=1, flow never ran). Same swipe, correct
+# form: rightward drag across the chips row (y≈43% of 2400 ≈ 1040px)
+# to drag the left-side chips into view — one drag + fling lands
+# «اختيار الليلة» (7th chip) on screen (visible for scrollX ≈ 480–1700;
+# max scrollX ≈ 1580). (Run-2 lesson, still true: scrollUntilVisible
+# LEFT is a no-op — the row is RTL, already at its right edge, and
+# Maestro scrolls from screen centre, landing on the vertical messages
+# list, not the chips row; the EditText autofill popup «الملء التلقائي»
+# can also appear over the row's right end.)
 - swipe:
-    start: [200, 1040]
-    end: [900, 1040]
+    start: 19%, 43%
+    end: 83%, 43%
 - assertVisible: "اختيار الليلة"
 - tapOn: "اختيار الليلة"
 # The user bubble echoes the chip label — proves the tap registered and
