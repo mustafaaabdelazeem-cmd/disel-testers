@@ -30,6 +30,13 @@ appId: com.disel.launcher
 name: Watch in IPTV — search & play from a title (library not loaded)
 ---
 - launchApp
+# v47 (gate run 48682307307): Maestro's launchApp force-stops the app,
+# so the cold start takes ~14 s before the bottom nav exists — the
+# navHome tap below could hit the same ~18 s timeout on a loaded
+# emulator. Wait for Home first (60 s).
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 60000
 # Same session as iptv-grid: no clearState, so the IPTV account and the
 # in-flight fetch carry over. Back on Home first.
 - tapOn:
