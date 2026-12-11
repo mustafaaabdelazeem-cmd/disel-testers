@@ -401,6 +401,15 @@ fi
 
 echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV design=$DESIGN_RC iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC watch=$IPTV_WATCH_RC" | tee -a "$GITHUB_STEP_SUMMARY"
 
+# v47 (gate run 48682307307): two flows failed on a launchApp that
+# never brought the app forward (failure screenshots showed the Android
+# launcher) — slow cold start or an intermittent start crash, not
+# distinguishable from the Maestro log alone. Keep the last logcat
+# FATAL/AndroidRuntime lines for the Disel package so the next such
+# failure names a crash or exonerates the app. Guarded — never fails
+# the gate itself.
+adb logcat -d 2>/dev/null | grep -a "FATAL\|AndroidRuntime" | grep -a "com.disel" | tail -40 > flow-failure-logcat.txt 2>/dev/null || true
+
 # Maestro writes its per-step screenshots under ~/.maestro/tests/; copy
 # them into the workspace so upload-artifact can pick them up (it does
 # not expand ~ or $HOME in paths). BEFORE the verdict, so screenshots
