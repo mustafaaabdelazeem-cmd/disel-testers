@@ -5,10 +5,12 @@
 # previous flow left the app elsewhere. Ends on the Horror grid — the
 # workflow dumps the screen right after this flow.
 # TUNING: the folder row text is the GATE panel's category name — this
-# panel has NO «رعب Horror» folder (run 48118917919: typing «رعب» filters
-# to «كل الفولدرات» + «VOD | AR - أفلام اجنبي رعب» only). The user's own
-# panel HAS «رعب Horror» (2,049 films) — different panels, different names.
-# If the gate panel generation changes, adjust the string.
+# panel's horror folder was «VOD | AR - أفلام اجنبي رعب» through run
+# 48667330468, but the panel renamed it to «Horror رعب» (2,152 films in
+# run 48673667735's window dump — the Movies tab header read «أفلام ·
+# 48 فولدر» and the «رعب» filter left exactly that one row). The user's
+# own panel HAS «رعب Horror» (2,049 films) — different panels, different
+# names. If the gate panel renames it again, adjust the string below.
 # v47 (gate run 48667330468): the IPTV home now defaults to the LIVE
 # tab (updateHomeChrome no longer forces Movies), so the drawer lists
 # LIVE folders and «رعب» matches nothing there. Switch to the Movies
@@ -51,9 +53,9 @@ name: IPTV Horror folder — grid is full
 - inputText: "رعب"
 - hideKeyboard
 - extendedWaitUntil:
-    visible: "VOD | AR - أفلام اجنبي رعب"
+    visible: "Horror رعب"
     timeout: 15000
-- tapOn: "VOD | AR - أفلام اجنبي رعب"
+- tapOn: "Horror رعب"
 - waitForAnimationToEnd
 - swipe:
     start: 3%, 83%
