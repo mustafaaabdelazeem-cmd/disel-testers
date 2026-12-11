@@ -40,18 +40,16 @@ name: Dzol v49 — open chat, greeting + chips, tonight's pick
 # The quick-reply chips row: the first chip is visible without scrolling.
 - assertVisible: "اقترح عليّ"
 - takeScreenshot: dzol-chat-open
-# Run-4 fix (harness-only): the run-3 `swipe` with array coordinates
-# (`start: [200, 1040]`) FAILED TO PARSE — Maestro's swipe takes
-# percentage STRINGS ("19%, 43%"), not arrays ("Parsing Failed at
-# dzol.yaml:53:3", dzol RC=1, flow never ran). Same swipe, correct
-# form: rightward drag across the chips row (y≈43% of 2400 ≈ 1040px)
-# to drag the left-side chips into view — one drag + fling lands
-# «اختيار الليلة» (7th chip) on screen (visible for scrollX ≈ 480–1700;
-# max scrollX ≈ 1580). (Run-2 lesson, still true: scrollUntilVisible
-# LEFT is a no-op — the row is RTL, already at its right edge, and
-# Maestro scrolls from screen centre, landing on the vertical messages
-# list, not the chips row; the EditText autofill popup «الملء التلقائي»
-# can also appear over the row's right end.)
+# Run-5 fix (harness-only): the run-4 swipe RAN (parse fixed) but moved
+# the row only ~2 chips (~480px, no fling momentum — Maestro's swipe is
+# a plain drag), revealing chips 5–6 («فين أشاهده؟», «اقترح من منصة»)
+# while «اختيار الليلة» (7th) stayed just off-screen left; the assert
+# then failed. Do the same swipe TWICE: two ~480px shifts put scrollX
+# ≈ 960, landing chip 7 fully on screen (visible for scrollX ≈ 480–
+# 1700; max scrollX ≈ 1580, so no overshoot risk).
+- swipe:
+    start: 19%, 43%
+    end: 83%, 43%
 - swipe:
     start: 19%, 43%
     end: 83%, 43%
