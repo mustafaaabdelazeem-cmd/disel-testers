@@ -1,7 +1,8 @@
 # Disel gate — Layer 1 (Maestro). v49 Dzol bot (Stage 1, LOCAL only).
 # Opens the floating Dzol button, asserts the chat opens with the
-# greeting + quick-reply chips, asks for tonight's pick by typing
-# "الليلة", and asserts Dzol answers (either a pick or the honest
+# greeting + quick-reply chips, asks for tonight's pick by tapping the
+# "اختيار الليلة" quick-reply chip (exact "dzol:quickpick" command),
+# and asserts Dzol answers (either a pick or the honest
 # no-subscription message — both are valid replies on a fresh install).
 # TUNING: same onboarding preamble as the other guide flows (fresh
 # install -> «حفظ والبدء» -> «تخطّي» -> Home «رائج الآن»). The FAB is
@@ -39,18 +40,20 @@ name: Dzol v49 — open chat, greeting + chips, tonight's pick
 # The quick-reply chips row: the first chip is visible without scrolling.
 - assertVisible: "اقترح عليّ"
 - takeScreenshot: dzol-chat-open
-# Run-1 fix (harness-only): the typed-input path never produced a reply
-# — tapping the EditText by its hint text + typing + tapping إرسال left
-# no user bubble and no reply (the soft keyboard likely covers the send
-# button's tap point, or the hint tap never focused the field; the send
-# silently no-ops on blank input). Use the quick-reply chip instead:
-# it sends the exact "dzol:quickpick" command with one deterministic tap.
-# The chip is 7th of 10 in a HorizontalScrollView, so scroll it into
-# view horizontally first.
-- scrollUntilVisible:
-    element: "اختيار الليلة"
-    timeout: 15000
-    direction: LEFT
+# Run-3 fix (harness-only): scrollUntilVisible direction LEFT is a
+# no-op here — the chips row is RTL, so it already sits at its right
+# edge and the unseen chips extend to the LEFT; Maestro's scroll also
+# swipes from screen centre, which lands on the vertical messages
+# list, not the chips row (run-2 failure screenshot: the row never
+# moved, and the EditText autofill popup «الملء التلقائي» appeared
+# over its right end). Swipe right ON the chips row itself
+# (y≈1040 on the 1080x2400 gate emulator) to drag the left-side chips
+# into view — one 700px drag + fling lands «اختيار الليلة» (7th chip)
+# on screen (visible for scrollX ≈ 480–1700; max scrollX ≈ 1580).
+- swipe:
+    start: [200, 1040]
+    end: [900, 1040]
+- assertVisible: "اختيار الليلة"
 - tapOn: "اختيار الليلة"
 # The user bubble echoes the chip label — proves the tap registered and
 # runEngine started (before waiting on the background-thread reply).
