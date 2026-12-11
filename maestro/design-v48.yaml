@@ -95,7 +95,13 @@ name: Design v48 — icons, English titles, Settings rows, Home density, hub, Re
 # v48 gate run 2: the poster meta line was clipped by the 210dp rows —
 # the Top-50 rank-1 card must show its English title underneath. Maestro
 # matches whole text, so the regex form (like the v47 «.*بحدّث.*» fix).
-- assertVisible: ".*Interstellar.*"
+# Run 3: the plain assert failed even though the meta renders — the
+# header scroll leaves the row's meta below the fold (behind the nav
+# pill), so scroll the meta itself into view first.
+- scrollUntilVisible:
+    element: ".*Interstellar.*"
+    timeout: 30000
+    direction: DOWN
 - takeScreenshot: design-home-top-lists
 # Sections hub: the top card + «الأنواع» inside «حسب النوع»; the old
 # top chrome («اشتراكاتي» button) is gone from the hub.
