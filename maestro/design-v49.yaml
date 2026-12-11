@@ -1,0 +1,163 @@
+# Disel gate — Layer 1 (Maestro). v49: everything design-v48 checks,
+# PLUS the v49 rating chip on poster cards (top of the card, "★ 8.6 •
+# 86%" — score + percentage, bigger than the old plain ★ text) and the
+# comments section on the details page («تقييمات وتعليقات», signed-out
+# state shows the sign-in prompt). All v48 design asserts are kept.
+# Screenshots are reviewed by Muse against the approved preview pages;
+# the asserts pin the labels the design items changed. Ends back on
+# Dark (the app default) and Home.
+# TUNING: same onboarding preamble as the other guide flows (fresh
+# install -> «حفظ والبدء» -> «تخطّي» -> Home «رائج الآن»); the search
+# box hint is dynamic, so tap it by id (etSearch) and type; «لوبين»
+# sits below «Political Lupin» in results, so scroll until visible.
+# Settings opens from the top-bar gear (topSettings); «المظهر» is a
+# row now — each tap cycles system -> light -> dark (fresh install
+# starts dark, so two taps reach light, one more returns to dark).
+# The Sections hub opens from the bottom nav (navApps); its top card
+# reads «اربط موبايلك بالتلفزيون». The Remote screen opens from the
+# bottom nav (navRemote); it is the merged RemoteActivity. Splash is
+# NOT covered here (timing-racy on a cold start) — it is a device-check
+# item in the findings report.
+appId: com.disel.launcher
+name: Design v49 — v48 design + rating chip on cards + comments section
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+# Bottom nav labels are visible now (thin-line icons + labels).
+- assertVisible: "الرئيسية"
+- assertVisible: "الريموت"
+# Details page: search Lupin, open it, assert both brush buttons'
+# labels + the English title under the Arabic one.
+- tapOn:
+    id: "topSearch"
+- tapOn:
+    id: "etSearch"
+- inputText: "Lupin"
+- scrollUntilVisible:
+    element: "لوبين"
+    timeout: 30000
+    direction: DOWN
+- tapOn: "لوبين"
+- extendedWaitUntil:
+    visible: "شاهد الآن"
+    timeout: 30000
+- assertVisible: "شاهد الآن"
+- assertVisible: "المقطع الدعائي"
+- assertVisible: "Lupin"
+- takeScreenshot: design-details
+# v49 comments: the «تقييمات وتعليقات» section renders on the details
+# page; signed out (fresh install) it shows the sign-in prompt, not
+# the comment box. The section loads comments async — the title and
+# the prompt are synchronous, so the assert does not wait on Firestore.
+- scrollUntilVisible:
+    element: "تقييمات وتعليقات"
+    timeout: 30000
+    direction: DOWN
+- assertVisible: "تقييمات وتعليقات"
+- assertVisible: "تسجيل الدخول"
+- takeScreenshot: design-details-comments
+# Back to Home, then Settings: title + the first rows, then cycle
+# the المظهر row to light (two taps from dark) and screenshot.
+- back
+- tapOn:
+    id: "navHome"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- tapOn:
+    id: "topSettings"
+- extendedWaitUntil:
+    visible: "الإعدادات"
+    timeout: 15000
+- assertVisible: "الإعدادات"
+- assertVisible: "اشتراكاتي"
+- assertVisible: "قائمتي"
+- assertVisible: "المظهر"
+- assertVisible: "تعديل الاشتراكات"
+- takeScreenshot: design-settings
+- tapOn: "المظهر"
+- tapOn: "المظهر"
+- assertVisible: "فاتح"
+- takeScreenshot: design-settings-light
+# Back to Home in light mode: screenshot, then scroll to the Top lists.
+- back
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- takeScreenshot: design-home-light
+- scrollUntilVisible:
+    element: "IMDb Top 50 — أفلام"
+    timeout: 30000
+    direction: DOWN
+- assertVisible: "IMDb Top 50 — أفلام"
+# v48 gate run 2: the poster meta line was clipped by the 210dp rows —
+# the Top-50 rank-1 card must show its English title underneath. Maestro
+# matches whole text, so the regex form (like the v47 «.*بحدّث.*» fix).
+# Run 3: the plain assert failed even though the meta renders — the
+# header scroll leaves the row's meta below the fold (behind the nav
+# pill), so scroll the meta itself into view first.
+- scrollUntilVisible:
+    element: ".*Interstellar.*"
+    timeout: 30000
+    direction: DOWN
+# v49 rating chip: the Top-50 poster cards carry the pill chip on the
+# poster itself ("★ 8.6 • 86%" — score + percentage), not just the ★
+# in the meta line below.
+- assertVisible: "★ .* • .*%"
+- takeScreenshot: design-home-top-lists
+# Sections hub: the top card + «الأنواع» inside «حسب النوع»; the old
+# top chrome («اشتراكاتي» button) is gone from the hub.
+- tapOn:
+    id: "navApps"
+- extendedWaitUntil:
+    visible: "اربط موبايلك بالتلفزيون"
+    timeout: 15000
+- assertVisible: "اربط موبايلك بالتلفزيون"
+- scrollUntilVisible:
+    element: "حسب النوع"
+    timeout: 30000
+    direction: DOWN
+- assertVisible: "حسب النوع"
+- assertVisible: "الأنواع"
+- assertNotVisible: "اشتراكاتي"
+- takeScreenshot: design-sections
+# Remote screen, still in light mode: step headers visible, the code
+# row hidden (no device selected, no code on any TV).
+- tapOn:
+    id: "navRemote"
+- scrollUntilVisible:
+    element: "١ — نوع الشاشة"
+    timeout: 30000
+    direction: DOWN
+- assertVisible: "١ — نوع الشاشة"
+- assertNotVisible: "كود الـ 6 حروف من الشاشة"
+- takeScreenshot: design-remote-light
+# Back to the app, back to dark (one tap from light), back Home.
+- back
+- tapOn:
+    id: "navHome"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
+- tapOn:
+    id: "topSettings"
+- extendedWaitUntil:
+    visible: "الإعدادات"
+    timeout: 15000
+- tapOn: "المظهر"
+- assertVisible: "داكن"
+- back
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
