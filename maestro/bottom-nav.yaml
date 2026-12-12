@@ -61,6 +61,11 @@ name: Bottom nav — every tab opens
     timeout: 30000
 - tapOn:
     id: "navRemote"
+- extendedWaitUntil:
+    visible: "ربط الشاشة"
+    timeout: 15000
+- assertVisible: "ربط الشاشة"
+- assertNotVisible: "كود الـ 6 حروف من الشاشة"
 - takeScreenshot: nav-remote
 - back
 - tapOn:
