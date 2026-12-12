@@ -1,3 +1,11 @@
+## 51 (2026-12-12)
+
+- **Focused Google Sign-In Firebase config build** (Mostafa: «ابني نسخة تسجيل جوجل دلوقتي» 2026-12-12 17:26; no design edits or flagged minor items).
+- **Firebase console completed before the build**: Anonymous auth enabled, Google provider already enabled, and the Disel Android app (`com.disel.launcher`) registered with its debug SHA-1. Mostafa supplied the regenerated `google-services.json`.
+- **Package-aware Firebase values**: `google-services.json` now contains both `com.disel.launcher` and `com.disel.streamfinder`; `tools/gen_firebase_values.py` selects each client by package name (never by position) and writes each flavor's own `firebase_values.xml`. Both flavors compile with the new config; StreamFinder remains 23 / 1.0.22.
+- **Google Sign-In path**: the existing Disel sign-in requests an ID token with the generated web client ID and exchanges it through Firebase Auth, so ratings/comments recognize the resulting real Firebase session. Real Google sign-in still requires Mostafa's device/account test; the gate emulator cannot prove it. Anonymous ratings remain under the anonymous UID (account linking is a follow-up).
+- **Gate harness**: unchanged flows (the design-v50 flow has no version-specific asserts); the release trigger tests `Disel-v51.apk`.
+
 ## 50 (2026-12-12)
 
 - **Mostafa's collected device-test edits (#1–#10) + video issues (A–D), one build** (he said «ابدا» 2026-12-12 02:47; collection closed at 10 edits so nothing gets lost or repeated).
