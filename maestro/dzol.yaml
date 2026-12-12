@@ -16,7 +16,7 @@
 # moved with it. Posters in recommendation cards now load via the
 # guide's live TMDB path (edit #3); judged from screenshots.
 appId: com.disel.launcher
-name: Dzol v50 — open chat, greeting + chips, tonight's pick
+name: Dzol v52 — open chat, greeting + chips, tonight's pick
 ---
 - launchApp:
     clearState: true
@@ -77,6 +77,14 @@ name: Dzol v50 — open chat, greeting + chips, tonight's pick
     timeout: 30000
     direction: DOWN
 - takeScreenshot: dzol-quickpick
+# v52 edit H: tapping the input must lift the whole input row above
+# the keyboard — «إرسال» stays visible and the screenshot is reviewed
+# for the bar sitting directly above the IME (not hidden behind it).
+- tapOn: "اكتب اسم عمل أو اسأل…"
+- assertVisible: "إرسال"
+- takeScreenshot: dzol-keyboard
+- back
+- assertVisible: "دزول"
 # Back dismisses the dialog; back on Home.
 - back
 - extendedWaitUntil:
