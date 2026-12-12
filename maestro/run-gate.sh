@@ -63,14 +63,14 @@ run_flow maestro-episodes-junit.xml maestro/episode-play-buttons.yaml; GUIDE_EP=
 run_flow maestro-theme-junit.xml maestro/theme-light.yaml; GUIDE_THEME=$?
 run_flow maestro-nav-junit.xml maestro/bottom-nav.yaml; GUIDE_NAV=$?
 
-# v49 design pass: everything v48 checks (thin-line icons + nav labels,
+# v52 design pass: everything v48 checks (thin-line icons + nav labels,
 # English titles on the details page, Settings 15 rows, light Home with
 # Top lists + genre Top rows, restructured Sections hub, Remote screen
 # in light mode) PLUS the v49 rating chip on poster cards and the
-# comments section on the details page — see design-v50.yaml.
+# comments section on the details page — see design-v52.yaml.
 # Runs before the IPTV login so the IPTV flows still get a clean
 # session; ends back on Dark (the app default).
-run_flow maestro-design-junit.xml maestro/design-v50.yaml; DESIGN_RC=$?
+run_flow maestro-design-junit.xml maestro/design-v52.yaml; DESIGN_RC=$?
 
 # v49 Dzol bot (Stage 1, local only): floating button -> chat opens with
 # greeting + chips -> tonight's pick by typing "الليلة" -> Dzol answers.
