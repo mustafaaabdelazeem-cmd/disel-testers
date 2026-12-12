@@ -1,4 +1,4 @@
-# Disel gate — Layer 1 (Maestro). v49 Dzol bot (Stage 1, LOCAL only).
+# Disel gate — Layer 1 (Maestro). v50 Dzol bot (Stage 1, LOCAL only).
 # Opens the floating Dzol button, asserts the chat opens with the
 # greeting + quick-reply chips, asks for tonight's pick by tapping the
 # "اختيار الليلة" quick-reply chip (exact "dzol:quickpick" command),
@@ -10,8 +10,13 @@
 # background thread (Recommendations.forYou, local), so the assert
 # scrolls until the reply text is visible. Back dismisses the dialog
 # (setCancelable(true)) — never pushed onto the app back-stack.
+# v50: the input bar (chips + text field + إرسال) is pinned to the
+# BOTTOM of the chat popup (edit #9) — the chips row moved from
+# mid-window (~43% of screen height) to ~82%, so the reveal swipe
+# moved with it. Posters in recommendation cards now load via the
+# guide's live TMDB path (edit #3); judged from screenshots.
 appId: com.disel.launcher
-name: Dzol v49 — open chat, greeting + chips, tonight's pick
+name: Dzol v50 — open chat, greeting + chips, tonight's pick
 ---
 - launchApp:
     clearState: true
@@ -40,7 +45,11 @@ name: Dzol v49 — open chat, greeting + chips, tonight's pick
 # The quick-reply chips row: the first chip is visible without scrolling.
 - assertVisible: "اقترح عليّ"
 - takeScreenshot: dzol-chat-open
-# Run-5 fix (harness-only): the run-4 swipe RAN (parse fixed) but moved
+# v50: chips row moved to the dialog BOTTOM (edit #9) — swipe y
+# 43% -> 82% (85%-height window spans ~7.5%-92.5% of the 2400px
+# emulator screen; chips centre ~82%); third swipe added for margin
+# (3 x ~480px = ~1440 < max scrollX ~1580, chip 7 stays visible).
+# Run-5 fix (v49, harness-only): the run-4 swipe RAN (parse fixed) but moved
 # the row only ~2 chips (~480px, no fling momentum — Maestro's swipe is
 # a plain drag), revealing chips 5–6 («فين أشاهده؟», «اقترح من منصة»)
 # while «اختيار الليلة» (7th) stayed just off-screen left; the assert
@@ -48,11 +57,14 @@ name: Dzol v49 — open chat, greeting + chips, tonight's pick
 # ≈ 960, landing chip 7 fully on screen (visible for scrollX ≈ 480–
 # 1700; max scrollX ≈ 1580, so no overshoot risk).
 - swipe:
-    start: 19%, 43%
-    end: 83%, 43%
+    start: 19%, 82%
+    end: 83%, 82%
 - swipe:
-    start: 19%, 43%
-    end: 83%, 43%
+    start: 19%, 82%
+    end: 83%, 82%
+- swipe:
+    start: 19%, 82%
+    end: 83%, 82%
 - assertVisible: "اختيار الليلة"
 - tapOn: "اختيار الليلة"
 # The user bubble echoes the chip label — proves the tap registered and
