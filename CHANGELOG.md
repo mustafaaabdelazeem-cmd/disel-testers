@@ -10,6 +10,7 @@
 - **H Dzol keyboard**: the fixed-height dialog no longer relies on `ADJUST_RESIZE`; it measures the visible frame/IME insets and bottom-anchors/resizes so the input bar rises above the keyboard. Device proof still owed.
 - **I Fuller Home**: two more real title rows — «أفضل رعب» and «أفضل مغامرات» — same Buzz/quality rules, 12 posters shown, full list behind «عرض الكل», rendered in their own posted section.
 - **Gate harness**: new `maestro/design-v52.yaml` (v50 asserts + complete sign-in labels + fuller Home rows + identical Remote pad from Sections and bottom bar); bottom-nav asserts the pad/code-hidden state; Dzol flow taps the input and screenshots with the keyboard open; `run-gate.sh` runs design-v52.
+- **Gate run 1 fix (49005026477, 11/13)**: RemoteActivity crashed on open because `setupBox` was a second direct child of the ScrollView. Setup moved inside the ScrollView's single LinearLayout; verify152 now pins exactly one direct child. Same v52 rebuilt and gate re-run; robot 10/10 and Monkey 4,000 were already clean on run 1.
 
 ## 51 (2026-12-12)
 
