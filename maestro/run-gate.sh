@@ -67,10 +67,10 @@ run_flow maestro-nav-junit.xml maestro/bottom-nav.yaml; GUIDE_NAV=$?
 # English titles on the details page, Settings 15 rows, light Home with
 # Top lists + genre Top rows, restructured Sections hub, Remote screen
 # in light mode) PLUS the v49 rating chip on poster cards and the
-# comments section on the details page — see design-v49.yaml.
+# comments section on the details page — see design-v50.yaml.
 # Runs before the IPTV login so the IPTV flows still get a clean
 # session; ends back on Dark (the app default).
-run_flow maestro-design-junit.xml maestro/design-v49.yaml; DESIGN_RC=$?
+run_flow maestro-design-junit.xml maestro/design-v50.yaml; DESIGN_RC=$?
 
 # v49 Dzol bot (Stage 1, local only): floating button -> chat opens with
 # greeting + chips -> tonight's pick by typing "الليلة" -> Dzol answers.
