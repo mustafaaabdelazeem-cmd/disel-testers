@@ -213,9 +213,10 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     timeout: 15000
 - assertVisible: "ربط الشاشة"
 - assertVisible: ".*لسه متوصلتش بشاشة.*"
-- assertVisible: "مؤشر"
+- assertNotVisible: "مؤشر"
 - assertVisible: "أسهم"
 - assertVisible: "تاتش باد"
+- assertVisible: "أرقام"
 - assertNotVisible: "كود الـ 6 حروف من الشاشة"
 - takeScreenshot: design-remote-sections-pad
 - back
@@ -231,9 +232,10 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     timeout: 15000
 - assertVisible: "ربط الشاشة"
 - assertVisible: ".*لسه متوصلتش بشاشة.*"
-- assertVisible: "مؤشر"
+- assertNotVisible: "مؤشر"
 - assertVisible: "أسهم"
 - assertVisible: "تاتش باد"
+- assertVisible: "أرقام"
 - assertNotVisible: "نوع الشاشة"
 - assertNotVisible: "كود الـ 6 حروف من الشاشة"
 - takeScreenshot: design-remote-bottom-pad
