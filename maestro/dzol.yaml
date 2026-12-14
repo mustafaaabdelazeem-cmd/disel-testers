@@ -39,7 +39,7 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
 - assertVisible: "دزول"
 # The greeting is added on open (fresh install: no-history branch).
 - scrollUntilVisible:
-    element: ".*أهلاً! أنا دزول.*"
+    element: ".*أهلاً يا صاحبي! أنا دزول.*"
     timeout: 15000
     direction: DOWN
 # The quick-reply chips row: the first chip is visible without scrolling.
