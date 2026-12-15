@@ -16,8 +16,8 @@ on:
         description: "Release tag holding the APK (e.g. v39)"
         default: "v39"
       apk_file:
-        description: "APK asset file name"
-        default: "Disel-v39.apk"
+        description: "APK asset file name (blank = Disel-<apk_tag>.apk)"
+        default: ""
       run_robot_map:
         description: "Also run the model-free robot map (agent-testers.yml map=robot)"
         type: boolean
@@ -31,7 +31,12 @@ permissions:
 
 env:
   APK_TAG: ${{ github.event.release.tag_name || inputs.apk_tag }}
-  APK_FILE: ${{ inputs.apk_file || format('Disel-{0}.apk', github.event.release.tag_name) }}
+  # v58 attempts 3-5: apk_file defaulted to the stale Disel-v39.apk, so a
+  # dispatch with only apk_tag=v58 downloaded .../v58/Disel-v39.apk (404,
+  # 9-byte body), the install parse-failed, and the IPTV poll looped for
+  # ~80 min looking for an app that was never installed. Derive the file
+  # name from the tag whenever apk_file is blank.
+  APK_FILE: ${{ inputs.apk_file || format('Disel-{0}.apk', github.event.release.tag_name || inputs.apk_tag) }}
 
 jobs:
   maestro:
@@ -48,10 +53,13 @@ jobs:
 
       - name: Download the APK (release asset)
         run: |
-          curl -L -o "$APK_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
+          # -f: a 404 must fail HERE, not save a 9-byte "Not Found" body
+          # that passes test -s and parse-fails at adb install (v58 3-5).
+          curl -fsSL --retry 3 -o "$APK_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
           ls -la "$APK_FILE"
           sha256sum "$APK_FILE" | tee -a "$GITHUB_STEP_SUMMARY"
-          test -s "$APK_FILE"
+          test "$(stat -c%s "$APK_FILE")" -gt 1000000
+          test "$(head -c 2 "$APK_FILE")" = "PK"
 
       - name: Install Maestro CLI
         run: |
@@ -133,7 +141,7 @@ jobs:
         run: |
           gh workflow run agent-testers.yml \
             -f app_id=com.disel.launcher \
-            -f android_build="curl -L -o ${{ env.APK_FILE }} $APK_URL" \
+            -f android_build="curl -fsSL -o ${{ env.APK_FILE }} $APK_URL" \
             -f apk_path="${{ env.APK_FILE }}" \
             -f brief=briefs/disel-v39.md \
             -f android_personas=all \
