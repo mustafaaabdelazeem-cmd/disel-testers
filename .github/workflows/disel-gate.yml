@@ -151,7 +151,27 @@ jobs:
           sleep 20
           RUN_ID=$(gh run list --workflow agent-testers.yml --limit 1 --json databaseId --jq '.[0].databaseId')
           echo "robot map run id: $RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
-          gh run watch "$RUN_ID" --exit-status
+          # v58 attempt 7: the agent run SUCCEEDED but `gh run watch`
+          # died on a transient GitHub API HTTP 502 while fetching jobs,
+          # failing the robot job. Retry the watch, and fall back to
+          # polling the run conclusion directly — the verdict must come
+          # from the agent run, not from one API call.
+          for attempt in 1 2 3 4 5; do
+            if gh run watch "$RUN_ID" --exit-status; then
+              exit 0
+            fi
+            CONCLUSION=$(gh api "repos/${{ github.repository }}/actions/runs/$RUN_ID" --jq '.conclusion // ""' 2>/dev/null || echo "")
+            echo "robot watch attempt $attempt failed; agent run conclusion: ${CONCLUSION:-unknown}"
+            if [ "$CONCLUSION" = "success" ]; then
+              exit 0
+            fi
+            if [ -n "$CONCLUSION" ]; then
+              exit 1
+            fi
+            sleep 20
+          done
+          echo "::error::robot map watch could not confirm the agent run result"
+          exit 1
 
   gate-summary:
     name: "Gate summary"
