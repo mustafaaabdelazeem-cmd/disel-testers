@@ -56,15 +56,6 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
 # then failed. Do the same swipe TWICE: two ~480px shifts put scrollX
 # ≈ 960, landing chip 7 fully on screen (visible for scrollX ≈ 480–
 # 1700; max scrollX ≈ 1580, so no overshoot risk).
-- swipe:
-    start: 19%, 87%
-    end: 83%, 87%
-- swipe:
-    start: 19%, 87%
-    end: 83%, 87%
-- swipe:
-    start: 19%, 87%
-    end: 83%, 87%
 - assertVisible: "اختيار الليلة"
 - tapOn: "اختيار الليلة"
 # The user bubble echoes the chip label — proves the tap registered and

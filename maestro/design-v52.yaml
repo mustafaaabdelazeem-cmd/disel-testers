@@ -214,9 +214,9 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 - assertVisible: "ربط الشاشة"
 - assertVisible: ".*لسه متوصلتش بشاشة.*"
 - assertNotVisible: "مؤشر"
-- assertVisible: "أسهم"
-- assertVisible: "تاتش باد"
-- assertVisible: "أرقام"
+- assertVisible: "بتصفّح"
+- assertVisible: "بتفرّج"
+- assertVisible: "OK"
 - assertNotVisible: "كود الـ 6 حروف من الشاشة"
 - takeScreenshot: design-remote-sections-pad
 - back
@@ -233,9 +233,9 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 - assertVisible: "ربط الشاشة"
 - assertVisible: ".*لسه متوصلتش بشاشة.*"
 - assertNotVisible: "مؤشر"
-- assertVisible: "أسهم"
-- assertVisible: "تاتش باد"
-- assertVisible: "أرقام"
+- assertVisible: "بتصفّح"
+- assertVisible: "بتفرّج"
+- assertVisible: "OK"
 - assertNotVisible: "نوع الشاشة"
 - assertNotVisible: "كود الـ 6 حروف من الشاشة"
 - takeScreenshot: design-remote-bottom-pad
