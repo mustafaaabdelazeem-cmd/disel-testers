@@ -81,3 +81,25 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
 - extendedWaitUntil:
     visible: "رائج الآن"
     timeout: 30000
+# v66 session persistence: reopening Dzol resumes the SAME chat —
+# the quick-pick reply must still be there, no fresh greeting reset.
+- tapOn: "دزول"
+- extendedWaitUntil:
+    visible: "محادثة جديدة"
+    timeout: 15000
+- scrollUntilVisible:
+    element: ".*(اختياري ليك الليلة|مش لاقي اختيار).*"
+    timeout: 15000
+    direction: DOWN
+- takeScreenshot: dzol-session-restored
+# Explicit new chat clears it: greeting back, old reply gone.
+- tapOn: "محادثة جديدة"
+- scrollUntilVisible:
+    element: ".*أهلاً يا صاحبي! أنا دزول.*"
+    timeout: 15000
+    direction: DOWN
+- assertNotVisible: ".*اختياري ليك الليلة.*"
+- back
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
