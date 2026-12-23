@@ -39,7 +39,7 @@ name: IPTV films grid — full, not 2 films (after library published)
 - tapOn:
     id: "navIptv"
 - extendedWaitUntil:
-    visible: ".*[1-9][0-9]* قناة • [1-9][0-9]* فيلم • [1-9][0-9]* مسلسل.*"
+    visible: ".*[1-9][0-9,]* قناة • [1-9][0-9,]* فيلم • [1-9][0-9,]* مسلسل.*"
     timeout: 120000
 # Direct films-section reveal (no swipe — see header): the vod section
 # renders the poster grid straight away; wait for its counts line.
