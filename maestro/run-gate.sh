@@ -375,7 +375,11 @@ if grep -q "Xtream Codes" window_dump_horror.xml; then echo "::error::horror dum
 # HORROR_RC already fails the gate.
 if grep -q "شاهد الآن" window_dump_horror.xml; then echo "::error::horror dump is a details dialog, not the Horror grid screen (a swipe may have opened it — see horror flow)"; GRID_RC=1; fi
 if [ "$HORROR_RC" -eq 0 ]; then
-  if [ "$HORROR_TITLES" -le 2 ]; then echo "::error::horror grid shows only $HORROR_TITLES titled cells (2-film bug)"; GRID_RC=1; fi
+  # v71 harness (run 51365919173): gate on POSTER count like films
+  # (run 48512833235) — the horror grid viewport fits ~one title row,
+  # so titled cells read 2 on a full grid (4 posters, flow passed).
+  # Title count stays a recorded secondary signal.
+  if [ "$HORROR_POSTERS" -le 2 ]; then echo "::error::horror grid shows only $HORROR_POSTERS poster images (2-film bug)"; GRID_RC=1; fi
 else
   echo "horror grid check skipped — horror flow failed before reaching the grid (see horror flow above); not a 2-film verdict" | tee -a "$GITHUB_STEP_SUMMARY"
 fi
