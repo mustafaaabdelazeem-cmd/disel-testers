@@ -69,10 +69,20 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
 - tapOn:
     id: "btnIptvMovies"
 - extendedWaitUntil:
-    visible: ".*الأفلام • [1-9][0-9]*.*"
+    visible: ".*الأفلام • [1-9][0-9,]*.*"
     timeout: 15000
+# v71 harness (run 51305627345, «شاهد الآن» x3): the fixed 25%,78% point
+# was tuned pre-v70; v70 chrome + CW/quick rails move the grid, so the
+# point no longer lands on a poster. Tap the first visible poster TITLE
+# («NAME - YYYY») instead, scrolling until one is on screen.
+- scrollUntilVisible:
+    element:
+      text: ".* - (19|20)[0-9][0-9]"
+    direction: DOWN
+    timeout: 60000
 - tapOn:
-    point: "25%, 78%"
+    text: ".* - (19|20)[0-9][0-9]"
+    index: 0
 - extendedWaitUntil:
     visible: "شاهد الآن"
     timeout: 30000
@@ -130,6 +140,6 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
     text: "خلّيني هنا"
     optional: true
 - extendedWaitUntil:
-    visible: ".*الأفلام • [1-9][0-9]*.*"
+    visible: ".*الأفلام • [1-9][0-9,]*.*"
     timeout: 60000
 - takeScreenshot: player-back-home
