@@ -65,6 +65,11 @@ name: Bottom nav — every tab opens
     visible: "ربط الشاشة"
     timeout: 15000
 - assertVisible: "ربط الشاشة"
+# v71: quick row above the numbers is بحث صوتي / كيبورد / مصدر / كتم
+# (the old «بحث» chip was relabelled «كيبورد» with a keyboard icon).
+- assertVisible: "بحث صوتي"
+- assertVisible: "كيبورد"
+- assertVisible: "كتم"
 - assertNotVisible: "كود الـ 6 حروف من الشاشة"
 - takeScreenshot: nav-remote
 - back
