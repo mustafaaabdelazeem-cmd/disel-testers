@@ -46,7 +46,7 @@ name: IPTV films grid — full, not 2 films (after library published)
 - tapOn:
     id: "btnIptvMovies"
 - extendedWaitUntil:
-    visible: ".*الأفلام • [1-9][0-9]*.*"
+    visible: ".*الأفلام • [1-9][0-9,]*.*"
     timeout: 15000
 - takeScreenshot: iptv-home-loaded
 - takeScreenshot: films-grid
