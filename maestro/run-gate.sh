@@ -241,9 +241,14 @@ poll_iptv_library() {
     local counts live_n vod_n series_n
     counts=$(grep -oE "$COUNTS_RE" window_dump_poll.xml 2>/dev/null | head -1)
     if [ -n "$counts" ]; then
-      live_n=$(echo "$counts" | awk '{print $1}')
-      vod_n=$(echo "$counts" | awk '{print $4}')
-      series_n=$(echo "$counts" | awk '{print $7}')
+      # v71 harness: counts are comma-formatted («15,741 قناة • …») —
+      # strip commas or [ "$live_n" -gt 0 ] errors and the poll
+      # reports "a bucket still 0" forever on a published library
+      # (run 51350313488: 15,741/33,907/12,638 stable, poll burned
+      # its whole 50 min budget).
+      live_n=$(echo "$counts" | awk '{print $1}' | tr -d ',')
+      vod_n=$(echo "$counts" | awk '{print $4}' | tr -d ',')
+      series_n=$(echo "$counts" | awk '{print $7}' | tr -d ',')
       if [ "$live_n" -gt 0 ] && [ "$vod_n" -gt 0 ] && [ "$series_n" -gt 0 ]; then
         if [ "$counts" = "$prev_counts" ]; then
           echo "iptv poll: library published (counts stable: $counts) after ~$((i * POLL_EVERY_S))s of polling" | tee -a "$GITHUB_STEP_SUMMARY"
