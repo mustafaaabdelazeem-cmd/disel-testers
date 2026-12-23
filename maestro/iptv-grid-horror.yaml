@@ -47,8 +47,11 @@ name: IPTV Horror folder — grid is full
     id: "navIptv"
 - tapOn:
     id: "btnTabVod"
+# v71 harness (run 51305627345): after the VOD tab the header is the
+# section counts line «الأفلام • 33,861» (comma-formatted), NOT the
+# three-bucket home line — the old wait could never pass on v70+.
 - extendedWaitUntil:
-    visible: ".*[1-9][0-9,]* قناة • [1-9][0-9,]* فيلم • [1-9][0-9,]* مسلسل.*"
+    visible: ".*الأفلام • [1-9][0-9,]*.*"
     timeout: 120000
 - tapOn:
     id: "btnIptvSearchTop"
