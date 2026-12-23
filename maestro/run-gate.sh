@@ -333,7 +333,7 @@ if [ "$POLL_RC" -eq 0 ]; then
   # SECTION (btnIptvMovies), whose counts line reads «الأفلام • N» —
   # the «كل الأفلام» header exists only on the home section, so the
   # screen guard checks the vod counts line instead.
-  if grep -q "اختار اللي يعجبك" window_dump_films.xml || ! grep -qE "الأفلام • [1-9][0-9]*" window_dump_films.xml; then echo "::error::films dump is not the films grid screen"; GRID_RC=1; fi
+  if grep -q "اختار اللي يعجبك" window_dump_films.xml || ! grep -qE "الأفلام • [1-9][0-9,]*" window_dump_films.xml; then echo "::error::films dump is not the films grid screen"; GRID_RC=1; fi
   if grep -q "Xtream Codes" window_dump_films.xml; then echo "::error::films dump is the IPTV login form — the library has not published yet (not a 2-film verdict)"; GRID_RC=1; fi
   # v47 harness (run 48512833235): gate the films check on the POSTER
   # count, not the visible-title count — the vod section starts low
