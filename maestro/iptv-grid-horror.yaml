@@ -48,7 +48,7 @@ name: IPTV Horror folder — grid is full
 - tapOn:
     id: "btnTabVod"
 - extendedWaitUntil:
-    visible: ".*[1-9][0-9]* قناة • [1-9][0-9]* فيلم • [1-9][0-9]* مسلسل.*"
+    visible: ".*[1-9][0-9,]* قناة • [1-9][0-9,]* فيلم • [1-9][0-9,]* مسلسل.*"
     timeout: 120000
 - tapOn:
     id: "btnIptvSearchTop"
