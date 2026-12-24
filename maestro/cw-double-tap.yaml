@@ -75,13 +75,16 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
 # was tuned pre-v70; v70 chrome + CW/quick rails move the grid, so the
 # point no longer lands on a poster. Tap the first visible poster TITLE
 # («NAME - YYYY») instead, scrolling until one is on screen.
+# v75 gate: server first films page became WWE dated items
+# («WWE Monday Night Raw 2022.01.17», no « - YYYY») — selector
+# widened to any title carrying a year; still a real VOD item.
 - scrollUntilVisible:
     element:
-      text: ".* - (19|20)[0-9][0-9]"
+      text: ".*(19|20)[0-9][0-9].*"
     direction: DOWN
     timeout: 60000
 - tapOn:
-    text: ".* - (19|20)[0-9][0-9]"
+    text: ".*(19|20)[0-9][0-9].*"
     index: 0
 - extendedWaitUntil:
     visible: "شاهد الآن"
