@@ -41,7 +41,7 @@ name: Theme light then dark — screenshots for colour review
 # activity recreates on each tap and the Settings fragment is restored,
 # so the row is tappable again right away.
 - tapOn: "المظهر"
-- tapOn: "المظهر"
+- tapOn: "فاتح"
 - assertVisible: "فاتح"
 - back
 - extendedWaitUntil:
@@ -64,6 +64,7 @@ name: Theme light then dark — screenshots for colour review
 - takeScreenshot: settings-light
 # v48: one tap back from light -> dark.
 - tapOn: "المظهر"
+- tapOn: "داكن"
 - assertVisible: "داكن"
 - back
 - extendedWaitUntil:
