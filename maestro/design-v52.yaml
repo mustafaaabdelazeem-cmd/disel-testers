@@ -98,7 +98,7 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 - assertVisible: "تعديل الاشتراكات"
 - takeScreenshot: design-settings
 - tapOn: "المظهر"
-- tapOn: "المظهر"
+- tapOn: "فاتح"
 - assertVisible: "فاتح"
 - takeScreenshot: design-settings-light
 # v50 edit #1: the LANGUAGE row expands to «العربية» / ENGLISH pills;
@@ -252,6 +252,7 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     visible: "الإعدادات"
     timeout: 15000
 - tapOn: "المظهر"
+- tapOn: "داكن"
 - assertVisible: "داكن"
 - back
 - scrollUntilVisible:
