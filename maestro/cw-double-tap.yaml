@@ -131,9 +131,15 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
     text: ".*تعذّر تشغيل القناة.*"
 - assertNotVisible:
     text: ".*ClassNotFoundException.*"
-# Return to the IPTV home: proves the exit-confirm dismiss works.
-# The section is still vod (pickSection persists), so wait for the vod
-# counts line, not the home's three-bucket line.
+# Return to IPTV: proves the exit-confirm dismiss works.
+# v88 gate fix (runs 51862400096..51939463075, cw failed 5/5): the old
+# comment claimed "the section is still vod (pickSection persists)" —
+# no longer true. The app's back handler steps INSIDE first
+# (IptvFragment: section != home -> pickSection("home")), so the two
+# backs land on the IPTV HOME (three-bucket counts line), not the vod
+# section. The failure hierarchy showed exactly that home screen with
+# the player already proven open. Accept either landing: home counts
+# (current app behaviour) or the vod counts line.
 - back
 - back
 - tapOn:
@@ -143,6 +149,6 @@ name: Player opens without HLS error (CW entry + PiP are device-test)
     text: "خلّيني هنا"
     optional: true
 - extendedWaitUntil:
-    visible: ".*الأفلام • [1-9][0-9,]*.*"
+    visible: ".*([1-9][0-9,]* قناة • [1-9][0-9,]* فيلم • [1-9][0-9,]* مسلسل|الأفلام • [1-9][0-9,]*).*"
     timeout: 60000
 - takeScreenshot: player-back-home
