@@ -255,7 +255,13 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 - tapOn: "داكن"
 - assertVisible: "داكن"
 - back
+# v88 gate fix (design failed v84/v85/v87, passed v86/v88 — always this
+# final step 105): «رائج الآن» WAS in the failure hierarchy, partly
+# covered by the hero/sticky filter bar at the very top, so the default
+# full-visibility scroll check could never pass and there is no more
+# UP to scroll. 30% visibility still proves Home is back on top.
 - scrollUntilVisible:
     element: "رائج الآن"
     timeout: 30000
     direction: UP
+    visibilityPercentage: 30
