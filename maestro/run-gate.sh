@@ -192,6 +192,12 @@ navigate_to_iptv_home() {
 poll_iptv_library() {
   local i=0 seen="" prev_counts=""
   while [ "$i" -lt "$POLL_BUDGET_ITERS" ]; do
+    # v90: if the emulator itself died, polling for 50 min only
+    # burns the job timeout and hides the real failure. Bail fast.
+    if ! adb get-state >/dev/null 2>&1; then
+      echo "::error::emulator device gone during IPTV poll — aborting poll (infra failure, see flow logs above)"
+      break
+    fi
     dismiss_anr_dialogs
     adb shell uiautomator dump /sdcard/window_dump_poll.xml >/dev/null 2>&1
     adb pull /sdcard/window_dump_poll.xml window_dump_poll.xml >/dev/null 2>&1
