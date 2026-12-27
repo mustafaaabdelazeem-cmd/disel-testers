@@ -83,7 +83,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
-          ram-size: 4096M
+          ram-size: 6144M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           # One script file, not an inline block: the runner executes each
