@@ -396,7 +396,11 @@ run_flow maestro-cw-junit.xml maestro/cw-double-tap.yaml; REST_CW=$?
 
 # Layer 3 — Monkey stress on the same emulator (heavy pass: 4000 events).
 dismiss_anr_dialogs
-adb shell monkey -p com.disel.launcher --throttle 200 -v 4000 > monkey.log 2>&1
+# v90 gate fix: a dead emulator must not hang the job to the 150 min
+# timeout (runs 52043791871/52059713098/52075456377 hung after the
+# guide verdict line on adb calls to a gone device). Bound every
+# late adb call with timeout so the gate ends RED fast instead.
+timeout 900 adb shell monkey -p com.disel.launcher --throttle 200 -v 4000 > monkey.log 2>&1
 MONKEY_RC=0
 if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then
   echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1
@@ -431,7 +435,7 @@ echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUID
 # FATAL/AndroidRuntime lines for the Disel package so the next such
 # failure names a crash or exonerates the app. Guarded — never fails
 # the gate itself.
-adb logcat -d 2>/dev/null | grep -a "FATAL\|AndroidRuntime" | grep -a "com.disel" | tail -40 > flow-failure-logcat.txt 2>/dev/null || true
+timeout 60 adb logcat -d 2>/dev/null | grep -a "FATAL\|AndroidRuntime" | grep -a "com.disel" | tail -40 > flow-failure-logcat.txt 2>/dev/null || true
 
 # Maestro writes its per-step screenshots under ~/.maestro/tests/; copy
 # them into the workspace so upload-artifact can pick them up (it does
