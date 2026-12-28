@@ -82,10 +82,17 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 - back
 - tapOn:
     id: "navHome"
+# v93 gate fix (design failed v91+v92 at this scroll, step 105):
+# Home is much taller since show-all (v91) and the scroll back up
+# from the extra rows to «رائج الآن» does not finish in 30s on the
+# emulator (failure screenshots: still at «قد يعجبك»/trending row).
+# Same budget as the final step below: 90s, speed 80, 30% visible.
 - scrollUntilVisible:
     element: "رائج الآن"
-    timeout: 30000
+    timeout: 90000
     direction: UP
+    visibilityPercentage: 30
+    speed: 80
 - tapOn:
     id: "topSettings"
 - extendedWaitUntil:
@@ -242,10 +249,17 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 - back
 - tapOn:
     id: "navHome"
+# v93 gate fix (design failed v91+v92 at this scroll, step 105):
+# Home is much taller since show-all (v91) and the scroll back up
+# from the extra rows to «رائج الآن» does not finish in 30s on the
+# emulator (failure screenshots: still at «قد يعجبك»/trending row).
+# Same budget as the final step below: 90s, speed 80, 30% visible.
 - scrollUntilVisible:
     element: "رائج الآن"
-    timeout: 30000
+    timeout: 90000
     direction: UP
+    visibilityPercentage: 30
+    speed: 80
 - tapOn:
     id: "topSettings"
 - extendedWaitUntil:
