@@ -57,7 +57,7 @@ jobs:
           # cuts host rendering/memory pressure. Poster-count bounds
           # live in the iptv part, which keeps pixel_7.
           - part: design
-            profile: nexus_5
+            profile: pixel_3a
             ram: 4096M
           - part: iptv
             profile: pixel_7
