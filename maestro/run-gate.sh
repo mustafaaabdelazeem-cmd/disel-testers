@@ -419,7 +419,7 @@ dismiss_anr_dialogs
 # late adb call with timeout so the gate ends RED fast instead.
 # v90 run 52100446040: Monkey ANR at load 9.43 even on 4 cores;
 # same 4000 events, slower throttle so the emulator can keep up.
-timeout 1800 adb shell monkey -p com.disel.launcher --throttle 400 -v 4000 > monkey.log 2>&1
+timeout 1800 adb shell monkey -p com.disel.launcher --throttle 600 -v 4000 > monkey.log 2>&1
 MONKEY_RC=0
 if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then
   echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1
