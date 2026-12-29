@@ -76,6 +76,8 @@ run_flow maestro-episodes-junit.xml maestro/episode-play-buttons.yaml; GUIDE_EP=
 run_flow maestro-theme-junit.xml maestro/theme-light.yaml; GUIDE_THEME=$?
 run_flow maestro-nav-junit.xml maestro/bottom-nav.yaml; GUIDE_NAV=$?
 
+fi
+if [ "$GATE_PART" = "all" ] || [ "$GATE_PART" = "design" ]; then
 # v52 design pass: everything v48 checks (thin-line icons + nav labels,
 # English titles on the details page, Settings 15 rows, light Home with
 # Top lists + genre Top rows, restructured Sections hub, Remote screen
