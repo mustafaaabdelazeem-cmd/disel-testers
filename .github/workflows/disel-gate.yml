@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [guide, iptv]
+        part: [guide, design, iptv]
     runs-on: ubuntu-latest
     # v43 P0: 90 -> 150. The IPTV publish poll alone can run ~50 min
     # (panel throttling; trend ~40.5 min) on top of ~15 min of Monkey and
