@@ -48,7 +48,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [guide, design, iptv]
+        include:
+          - part: guide
+            profile: ${{ matrix.profile }}
+            ram: 6144M
+          # Design dies scrolling Home to IMDb Top 50 at 1080x2400
+          # swiftshader (3 runs); smaller screen + less guest RAM
+          # cuts host rendering/memory pressure. Poster-count bounds
+          # live in the iptv part, which keeps pixel_7.
+          - part: design
+            profile: nexus_5
+            ram: 4096M
+          - part: iptv
+            profile: ${{ matrix.profile }}
+            ram: 6144M
     runs-on: ubuntu-latest
     # v43 P0: 90 -> 150. The IPTV publish poll alone can run ~50 min
     # (panel throttling; trend ~40.5 min) on top of ~15 min of Monkey and
@@ -105,8 +118,8 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_7
-          ram-size: 6144M # green run 52565136546 config; stability now from the job split + x86_64 gate twin
+          profile: ${{ matrix.profile }}
+          ram-size: ${{ matrix.ram }} # per-part, see matrix above
           cores: 4 # v90 run 52097021699: Monkey ANR with CPU pressure 73% / load 7.0 on 2 cores; runner has 4 vCPU
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none -camera-front none
