@@ -55,7 +55,22 @@ jobs:
         run: |
           # -f: a 404 must fail HERE, not save a 9-byte "Not Found" body
           # that passes test -s and parse-fails at adb install (v58 3-5).
-          curl -fsSL --retry 3 -o "$APK_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
+          # Prefer the x86_64 gate twin (same code/catalog, extra x86_64
+          # native libs) when the release carries one: running the
+          # arm64-only APK on the x86_64 emulator goes through ARM
+          # translation (VLC native code included), which is heavy
+          # enough to kill the emulator mid-flow (runs 52443921081,
+          # 52581951637: device 'emulator-5554' not found during the
+          # design flow). Fall back to the arm64 asset for older tags.
+          GATE_FILE="${APK_FILE%.apk}-gate-x86.apk"
+          if curl -fsSL --retry 3 -o "$GATE_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/$GATE_FILE"; then
+            echo "Using x86_64 gate twin: $GATE_FILE"
+            APK_FILE="$GATE_FILE"
+            echo "APK_FILE=$APK_FILE" >> "$GITHUB_ENV"
+          else
+            echo "No gate twin for this tag; using $APK_FILE"
+            curl -fsSL --retry 3 -o "$APK_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
+          fi
           ls -la "$APK_FILE"
           sha256sum "$APK_FILE" | tee -a "$GITHUB_STEP_SUMMARY"
           test "$(stat -c%s "$APK_FILE")" -gt 1000000
@@ -83,10 +98,12 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
-          ram-size: 6144M # v90: 6G did not stop emulator death and adds host pressure; v89 passed green on 4G
+          ram-size: 4096M # 6G did not stop emulator death and adds host OOM pressure; green runs used 4G. Stability now comes from the x86_64 gate twin (no ARM translation).
+          heap-size: 1024M
+          disk-size: 8192M
           cores: 4 # v90 run 52097021699: Monkey ANR with CPU pressure 73% / load 7.0 on 2 cores; runner has 4 vCPU
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none -camera-front none
           # One script file, not an inline block: the runner executes each
           # line of an inline script as a separate `sh -c`, so `set +e`
           # and `$?` capture do not survive across lines — the first
