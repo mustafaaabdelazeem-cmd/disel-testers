@@ -134,6 +134,12 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     visible: "متابعة بالإيميل"
     timeout: 15000
 - assertVisible: "متابعة بالإيميل"
+# Smaller design-part emulator (pixel_3a): the Google button can sit
+# below the fold — scroll it into view before asserting.
+- scrollUntilVisible:
+    element: "تسجيل الدخول بحساب جوجل"
+    timeout: 30000
+    direction: DOWN
 - assertVisible: "تسجيل الدخول بحساب جوجل"
 - takeScreenshot: design-signin-light
 - back
