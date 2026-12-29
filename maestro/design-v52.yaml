@@ -43,9 +43,16 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 # labels + the English title under the Arabic one.
 - tapOn:
     id: "topSearch"
+- extendedWaitUntil:
+    visible:
+      id: "etSearch"
+    timeout: 30000
 - tapOn:
     id: "etSearch"
 - inputText: "Lupin"
+# pixel_3a design emulator: keyboard covers the results list and the
+# scroll below then scrolls Home behind it (runs 52599777692 x2).
+- hideKeyboard
 - scrollUntilVisible:
     element: "لوبين"
     timeout: 30000
