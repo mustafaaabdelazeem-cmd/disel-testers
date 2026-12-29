@@ -40,7 +40,15 @@ env:
 
 jobs:
   maestro:
-    name: "Maestro flows + grid counts + Monkey"
+    # Split into two parallel jobs (2026-12-29): the single emulator
+    # kept dying mid-design-flow after ~10 min (runs 52581951637,
+    # 52590461411). Each part gets a fresh runner + emulator and lives
+    # half as long; both must pass for the gate to be green.
+    name: "Maestro ${{ matrix.part }} flows"
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [guide, iptv]
     runs-on: ubuntu-latest
     # v43 P0: 90 -> 150. The IPTV publish poll alone can run ~50 min
     # (panel throttling; trend ~40.5 min) on top of ~15 min of Monkey and
@@ -98,9 +106,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
-          ram-size: 4096M # 6G did not stop emulator death and adds host OOM pressure; green runs used 4G. Stability now comes from the x86_64 gate twin (no ARM translation).
-          heap-size: 1024M
-          disk-size: 8192M
+          ram-size: 6144M # green run 52565136546 config; stability now from the job split + x86_64 gate twin
           cores: 4 # v90 run 52097021699: Monkey ANR with CPU pressure 73% / load 7.0 on 2 cores; runner has 4 vCPU
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none -camera-front none
@@ -112,6 +118,7 @@ jobs:
           # See maestro/run-gate.sh (IPTV secrets arrive via step env).
           script: bash maestro/run-gate.sh
         env:
+          GATE_PART: ${{ matrix.part }}
           IPTV_SERVER: ${{ secrets.IPTV_SERVER }}
           IPTV_USER: ${{ secrets.IPTV_USER }}
           IPTV_PASS: ${{ secrets.IPTV_PASS }}
@@ -123,7 +130,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: maestro-results
+          name: maestro-results-${{ matrix.part }}
           path: |
             maestro-*.xml
             window_dump_*.xml
@@ -139,7 +146,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: maestro-screenshots
+          name: maestro-screenshots-${{ matrix.part }}
           path: maestro-tests
           if-no-files-found: warn
           retention-days: 14
