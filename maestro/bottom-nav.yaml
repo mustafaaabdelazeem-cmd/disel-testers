@@ -45,6 +45,12 @@ name: Bottom nav — every tab opens
     id: "navMatches"
 - takeScreenshot: nav-matches
 - tapOn: "إلغاء"
+# Matches hides main nav; back first.
+- back
+- extendedWaitUntil:
+    visible:
+      id: "navIptv"
+    timeout: 30000
 - tapOn:
     id: "navIptv"
 - extendedWaitUntil:
