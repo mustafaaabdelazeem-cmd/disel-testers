@@ -227,3 +227,9 @@ jobs:
             echo "RED means fix, rebuild, re-run the gate. Never send a red build to Mostafa."
             echo "Robot-map details are encrypted; collect them on the VM with: bash scripts/collect.sh <run id>"
           } | tee -a "$GITHUB_STEP_SUMMARY"
+          # 2026-12-30: this summary used to succeed even on a RED
+          # gate, so the checks list showed a green "Gate summary"
+          # next to failed jobs. It now fails unless Maestro passed
+          # and the robot map passed or was deliberately skipped.
+          if [ "${{ needs.maestro.result }}" != "success" ]; then exit 1; fi
+          case "${{ needs.robot-map.result }}" in success|skipped) ;; *) exit 1 ;; esac
