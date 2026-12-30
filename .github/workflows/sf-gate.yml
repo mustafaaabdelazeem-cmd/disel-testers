@@ -38,17 +38,20 @@ jobs:
   maestro:
     name: "Maestro flows + Monkey"
     runs-on: ubuntu-latest
-    # 90 min is plenty: 8 Maestro flows + Monkey 4000, no IPTV publish poll.
+    # 90 min is plenty: 9 Maestro flows + Monkey 2000, no IPTV publish poll.
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
       - name: Download the APK (release asset)
         run: |
-          curl -L -o "$APK_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
+          # -f + size/PK checks: parity with disel-gate.yml (a 404
+          # body used to pass test -s and parse-fail at adb install).
+          curl -fsSL --retry 3 -o "$APK_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
           ls -la "$APK_FILE"
           sha256sum "$APK_FILE" | tee -a "$GITHUB_STEP_SUMMARY"
-          test -s "$APK_FILE"
+          test "$(stat -c%s "$APK_FILE")" -gt 1000000
+          test "$(head -c 2 "$APK_FILE")" = "PK"
 
       - name: Install Maestro CLI
         run: |
@@ -120,7 +123,7 @@ jobs:
         run: |
           gh workflow run agent-testers.yml \
             -f app_id=com.disel.streamfinder \
-            -f android_build="curl -L -o ${{ env.APK_FILE }} $APK_URL" \
+            -f android_build="curl -fsSL -o ${{ env.APK_FILE }} $APK_URL" \
             -f apk_path="${{ env.APK_FILE }}" \
             -f brief=briefs/streamfinder.md \
             -f android_personas=all \
@@ -130,7 +133,25 @@ jobs:
           sleep 20
           RUN_ID=$(gh run list --workflow agent-testers.yml --limit 1 --json databaseId --jq '.[0].databaseId')
           echo "robot map run id: $RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
-          gh run watch "$RUN_ID" --exit-status
+          # Parity with disel-gate.yml: retry the watch and fall back
+          # to polling the run conclusion (a transient GitHub API 502
+          # in `gh run watch` must not fail a green robot map).
+          for attempt in 1 2 3 4 5; do
+            if gh run watch "$RUN_ID" --exit-status; then
+              exit 0
+            fi
+            CONCLUSION=$(gh api "repos/${{ github.repository }}/actions/runs/$RUN_ID" --jq '.conclusion // ""' 2>/dev/null || echo "")
+            echo "robot watch attempt $attempt failed; agent run conclusion: ${CONCLUSION:-unknown}"
+            if [ "$CONCLUSION" = "success" ]; then
+              exit 0
+            fi
+            if [ -n "$CONCLUSION" ]; then
+              exit 1
+            fi
+            sleep 20
+          done
+          echo "::error::robot map watch could not confirm the agent run result"
+          exit 1
 
   gate-summary:
     name: "Gate summary"
@@ -148,3 +169,8 @@ jobs:
             echo "RED means fix, rebuild, re-run the gate. Never present a red build as ready."
             echo "Robot-map details are encrypted; collect them on the VM with: bash scripts/collect.sh <run id>"
           } | tee -a "$GITHUB_STEP_SUMMARY"
+          # Fail unless Maestro passed and robot passed/was skipped
+          # (parity with disel-gate.yml; a green summary on a red
+          # gate is a false green in the checks list).
+          if [ "${{ needs.maestro.result }}" != "success" ]; then exit 1; fi
+          case "${{ needs.robot-map.result }}" in success|skipped) ;; *) exit 1 ;; esac
