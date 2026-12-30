@@ -54,7 +54,16 @@ run_flow() {
   maestro test --format junit --output "$out" "$@"
 }
 
-adb install -r -g "$APK_FILE"
+if ! adb install -r -g "$APK_FILE"; then
+  echo "::error::adb install failed for $APK_FILE — no flow result below means anything"
+  exit 1
+fi
+# A typo'd GATE_PART used to run NO flows and still exit 0 (every RC
+# initialises to 0) — a false green. Fail fast on anything unknown.
+case "${GATE_PART:-all}" in
+  all|guide|design|iptv) ;;
+  *) echo "::error::unknown GATE_PART '${GATE_PART}' (want all|guide|design|iptv)"; exit 1 ;;
+esac
 
 # Gate split (2026-12-29): the emulator kept dying mid-design-flow
 # (runs 52581951637, 52590461411) after ~10 min of flows. The workflow
@@ -64,7 +73,7 @@ adb install -r -g "$APK_FILE"
 # emulator lives half as long. Default "all" keeps the old behaviour.
 GATE_PART="${GATE_PART:-all}"
 GUIDE_COLD=0; GUIDE_SEARCH=0; GUIDE_EP=0; GUIDE_THEME=0; GUIDE_NAV=0
-DESIGN_RC=0; DZOL_RC=0; IPTV_RC=0; HORROR_RC=0; REST_FOLDER=0
+DESIGN_RC=0; DZOL_RC=0; MATCHES_RC=0; IPTV_RC=0; HORROR_RC=0; REST_FOLDER=0
 REST_CW=0; GRID_RC=0; MONKEY_RC=0; IPTV_WATCH_RC=0
 echo "gate part: $GATE_PART"
 
@@ -75,6 +84,9 @@ run_flow maestro-search-junit.xml maestro/search-lupin.yaml; GUIDE_SEARCH=$?
 run_flow maestro-episodes-junit.xml maestro/episode-play-buttons.yaml; GUIDE_EP=$?
 run_flow maestro-theme-junit.xml maestro/theme-light.yaml; GUIDE_THEME=$?
 run_flow maestro-nav-junit.xml maestro/bottom-nav.yaml; GUIDE_NAV=$?
+# Matches section chrome (2026-12-30): date bar + ترتيب/هدافين/فرقي
+# static titles; live content deliberately not gated (Worker quota).
+run_flow maestro-matches-junit.xml maestro/matches.yaml; MATCHES_RC=$?
 
 fi
 if [ "$GATE_PART" = "all" ] || [ "$GATE_PART" = "design" ]; then
@@ -411,7 +423,7 @@ fi
 run_flow maestro-folder-junit.xml maestro/folder-names.yaml; REST_FOLDER=$?
 run_flow maestro-cw-junit.xml maestro/cw-double-tap.yaml; REST_CW=$?
 
-# Layer 3 — Monkey stress on the same emulator (heavy pass: 4000 events).
+# Layer 3 — Monkey stress on the same emulator (2000 events, seeded).
 dismiss_anr_dialogs
 # v90 gate fix: a dead emulator must not hang the job to the 150 min
 # timeout (runs 52043791871/52059713098/52075456377 hung after the
@@ -419,8 +431,28 @@ dismiss_anr_dialogs
 # late adb call with timeout so the gate ends RED fast instead.
 # v90 run 52100446040: Monkey ANR at load 9.43 even on 4 cores;
 # same 4000 events, slower throttle so the emulator can keep up.
-timeout 1800 adb shell monkey -p com.disel.launcher --throttle 600 -v 4000 > monkey.log 2>&1
+# 2026-12-30 integrity fix: 4000 events x 600 ms throttle = 40 min
+# nominal, but the timeout below was 1800 s (30 min) and the verdict
+# only grepped for crash/ANR — so Monkey was ALWAYS killed mid-run
+# and still passed, with unknown real coverage. 2000 events at the
+# same 600 ms throttle (~20 min nominal) fits the 1800 s bound with
+# headroom, and the verdict now requires completion. Fixed seed =
+# reproducible event stream. Event mix is pinned in-app (touch/
+# motion/dpad/back/anyevent; no syskeys/appswitch/trackball/pinch/
+# rotation/flip — those leave the app or wedge the launcher and were
+# pure noise). Percentages must sum to 100.
+timeout 1800 adb shell monkey -p com.disel.launcher -s 20261230 --throttle 600 \
+  --pct-touch 55 --pct-motion 20 --pct-nav 10 --pct-majornav 5 --pct-anyevent 10 \
+  --pct-syskeys 0 --pct-appswitch 0 --pct-trackball 0 --pct-pinchzoom 0 \
+  --pct-rotation 0 --pct-flip 0 -v 2000 > monkey.log 2>&1
+MONKEY_CMD_RC=$?
 MONKEY_RC=0
+if [ "$MONKEY_CMD_RC" -ne 0 ]; then
+  echo "::error::Monkey did not complete (exit $MONKEY_CMD_RC; 124 = timeout kill) — partial stress is not a pass (see monkey.log)"; MONKEY_RC=1
+fi
+if ! grep -q "Events injected: 2000" monkey.log; then
+  echo "::error::Monkey injected fewer than 2000 events — coverage incomplete (see monkey.log)"; MONKEY_RC=1
+fi
 if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then
   echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1
   # v47 (gate run 48667330468): Monkey's own "anr traces" section
@@ -446,7 +478,7 @@ if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then
 fi
 
 fi
-echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV design=$DESIGN_RC dzol=$DZOL_RC iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC watch=$IPTV_WATCH_RC" | tee -a "$GITHUB_STEP_SUMMARY"
+echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV matches=$MATCHES_RC design=$DESIGN_RC dzol=$DZOL_RC iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC watch=$IPTV_WATCH_RC" | tee -a "$GITHUB_STEP_SUMMARY"
 
 # v47 (gate run 48682307307): two flows failed on a launchApp that
 # never brought the app forward (failure screenshots showed the Android
@@ -463,4 +495,4 @@ timeout 60 adb logcat -d 2>/dev/null | grep -a "FATAL\|AndroidRuntime" | grep -a
 # are uploaded even when the gate is RED.
 cp -r ~/.maestro/tests ./maestro-tests 2>/dev/null || true
 
-[ "$GUIDE_COLD" -eq 0 ] && [ "$GUIDE_SEARCH" -eq 0 ] && [ "$GUIDE_EP" -eq 0 ] && [ "$GUIDE_THEME" -eq 0 ] && [ "$GUIDE_NAV" -eq 0 ] && [ "$DESIGN_RC" -eq 0 ] && [ "$DZOL_RC" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_FOLDER" -eq 0 ] && [ "$REST_CW" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ] && [ "$IPTV_WATCH_RC" -eq 0 ]
+[ "$GUIDE_COLD" -eq 0 ] && [ "$GUIDE_SEARCH" -eq 0 ] && [ "$GUIDE_EP" -eq 0 ] && [ "$GUIDE_THEME" -eq 0 ] && [ "$GUIDE_NAV" -eq 0 ] && [ "$MATCHES_RC" -eq 0 ] && [ "$DESIGN_RC" -eq 0 ] && [ "$DZOL_RC" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_FOLDER" -eq 0 ] && [ "$REST_CW" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ] && [ "$IPTV_WATCH_RC" -eq 0 ]
