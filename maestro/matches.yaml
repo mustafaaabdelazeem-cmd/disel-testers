@@ -1,0 +1,97 @@
+# Disel gate — Layer 1 (Maestro). Matches section chrome (added
+# 2026-12-30: the section shipped 2026-12-28 with NO dedicated flow —
+# bottom-nav only opened it and dismissed the favourites picker).
+# Asserts ONLY synchronous, network-independent UI verified in
+# MatchesFragment.kt / fragment_matches.xml: the أمس/اليوم/غدًا date
+# bar, the مباريات/ترتيب/هدافين/فرقي bottom strip, and each section's
+# static title (renderTable/renderScorers/renderMyTeams paint their
+# title before any fetch returns). Live scores/standings content is
+# NEVER asserted — the Worker quota and the day's fixtures vary, and
+# an honest loading/empty line is a pass here; screenshots are
+# reviewed by Muse. Back from a sub-section returns to مباريات
+# (handleBack), back from مباريات (اليوم) leaves the section.
+appId: com.disel.launcher
+name: Matches — date bar + four sections open
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 120000
+- tapOn:
+    id: "navMatches"
+# First open shows the favourites picker — dismiss it (same as
+# bottom-nav). Its title proves the picker rendered.
+- extendedWaitUntil:
+    visible: "الفرق والبطولات المفضلة"
+    timeout: 30000
+- tapOn: "إلغاء"
+# Date bar + bottom strip are static layout text.
+- extendedWaitUntil:
+    visible:
+      id: "dateToday"
+    timeout: 30000
+- assertVisible: "أمس"
+- assertVisible: "اليوم"
+- assertVisible: "غدًا"
+- assertVisible: "مباريات"
+- assertVisible: "ترتيب"
+- assertVisible: "هدافين"
+- assertVisible: "فرقي"
+- takeScreenshot: matches-today
+# Date tabs switch without crashing (content itself is not gated).
+- tapOn:
+    id: "dateTomorrow"
+- assertVisible: "غدًا"
+- tapOn:
+    id: "dateYesterday"
+- assertVisible: "أمس"
+- tapOn:
+    id: "dateToday"
+- assertVisible: "اليوم"
+# ترتيب: static title paints synchronously, table may still load.
+- tapOn:
+    id: "secTable"
+- extendedWaitUntil:
+    visible: "ترتيب الدوري"
+    timeout: 30000
+- takeScreenshot: matches-table
+# هدافين: static title + the three tabs paint synchronously.
+- tapOn:
+    id: "secScorers"
+- extendedWaitUntil:
+    visible: "هدافين وصناع الدوري"
+    timeout: 30000
+- assertVisible: "الهدافين"
+- assertVisible: "الصناعة"
+- assertVisible: "المساهمات"
+- takeScreenshot: matches-scorers
+# فرقي: fresh install shows the honest empty state + picker buttons.
+- tapOn:
+    id: "secMyTeams"
+- extendedWaitUntil:
+    visible: "الفرق المفضلة"
+    timeout: 30000
+- assertVisible: "البطولات المفضلة"
+- assertVisible: ".*لسه مخترتش فرق.*"
+- takeScreenshot: matches-myteams
+# Back from فرقي returns to مباريات inside the section, not out.
+- back
+- extendedWaitUntil:
+    visible:
+      id: "dateToday"
+    timeout: 30000
+- assertVisible: "اليوم"
+# Back again leaves Matches to Home.
+- back
+- extendedWaitUntil:
+    visible: "رائج الآن"
+    timeout: 30000
