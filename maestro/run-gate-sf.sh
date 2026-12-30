@@ -50,7 +50,10 @@ run_flow() {
   maestro test --format junit --output "$out" "$@"
 }
 
-adb install -r -g "$APK_FILE"
+if ! adb install -r -g "$APK_FILE"; then
+  echo "::error::adb install failed for $APK_FILE — no flow result below means anything"
+  exit 1
+fi
 
 # Guide flows (each starts from a clean state).
 run_flow maestro-sf-coldstart-junit.xml maestro/sf-cold-start.yaml; SF_COLD=$?
@@ -61,14 +64,28 @@ run_flow maestro-sf-nav-junit.xml maestro/sf-nav.yaml; SF_NAV=$?
 run_flow maestro-sf-mylist-junit.xml maestro/sf-mylist.yaml; SF_MYLIST=$?
 run_flow maestro-sf-platform-junit.xml maestro/sf-platform-world.yaml; SF_PLATFORM=$?
 run_flow maestro-sf-details-junit.xml maestro/sf-details.yaml; SF_DETAILS=$?
+# Matches section chrome (2026-12-30, parity with the Disel gate):
+# static titles only, live content deliberately not gated.
+run_flow maestro-sf-matches-junit.xml maestro/sf-matches.yaml; SF_MATCHES=$?
 
-# Layer 3 — Monkey stress on the same emulator (heavy pass: 4000 events).
+# Layer 3 — Monkey stress on the same emulator (2000 events, seeded).
+# 2026-12-30 parity with the Disel gate: the old 4000 @ 200 ms had no
+# timeout, no seed and a grep-only verdict (a killed/partial run
+# passed), and 200 ms throttle is ANR-prone on a loaded emulator.
+# 2000 @ 500 ms (~17 min nominal) inside a 1500 s bound, completion
+# required, event mix pinned in-app (percentages sum to 100).
 dismiss_anr_dialogs
-adb shell monkey -p com.disel.streamfinder --throttle 200 -v 4000 > monkey.log 2>&1
+timeout 1500 adb shell monkey -p com.disel.streamfinder -s 20261230 --throttle 500 \
+  --pct-touch 55 --pct-motion 20 --pct-nav 10 --pct-majornav 5 --pct-anyevent 10 \
+  --pct-syskeys 0 --pct-appswitch 0 --pct-trackball 0 --pct-pinchzoom 0 \
+  --pct-rotation 0 --pct-flip 0 -v 2000 > monkey.log 2>&1
+MONKEY_CMD_RC=$?
 MONKEY_RC=0
+if [ "$MONKEY_CMD_RC" -ne 0 ]; then echo "::error::Monkey did not complete (exit $MONKEY_CMD_RC; 124 = timeout kill) — partial stress is not a pass (see monkey.log)"; MONKEY_RC=1; fi
+if ! grep -q "Events injected: 2000" monkey.log; then echo "::error::Monkey injected fewer than 2000 events — coverage incomplete (see monkey.log)"; MONKEY_RC=1; fi
 if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1; fi
 
-echo "sf cold=$SF_COLD search=$SF_SEARCH episodes=$SF_EP theme=$SF_THEME nav=$SF_NAV mylist=$SF_MYLIST platform=$SF_PLATFORM details=$SF_DETAILS monkey=$MONKEY_RC" | tee -a "$GITHUB_STEP_SUMMARY"
+echo "sf cold=$SF_COLD search=$SF_SEARCH episodes=$SF_EP theme=$SF_THEME nav=$SF_NAV mylist=$SF_MYLIST platform=$SF_PLATFORM details=$SF_DETAILS matches=$SF_MATCHES monkey=$MONKEY_RC" | tee -a "$GITHUB_STEP_SUMMARY"
 
 # Maestro writes its per-step screenshots under ~/.maestro/tests/; copy
 # them into the workspace so upload-artifact can pick them up (it does
@@ -76,4 +93,4 @@ echo "sf cold=$SF_COLD search=$SF_SEARCH episodes=$SF_EP theme=$SF_THEME nav=$SF
 # are uploaded even when the gate is RED.
 cp -r ~/.maestro/tests ./maestro-tests 2>/dev/null || true
 
-[ "$SF_COLD" -eq 0 ] && [ "$SF_SEARCH" -eq 0 ] && [ "$SF_EP" -eq 0 ] && [ "$SF_THEME" -eq 0 ] && [ "$SF_NAV" -eq 0 ] && [ "$SF_MYLIST" -eq 0 ] && [ "$SF_PLATFORM" -eq 0 ] && [ "$SF_DETAILS" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ]
+[ "$SF_COLD" -eq 0 ] && [ "$SF_SEARCH" -eq 0 ] && [ "$SF_EP" -eq 0 ] && [ "$SF_THEME" -eq 0 ] && [ "$SF_NAV" -eq 0 ] && [ "$SF_MYLIST" -eq 0 ] && [ "$SF_PLATFORM" -eq 0 ] && [ "$SF_DETAILS" -eq 0 ] && [ "$SF_MATCHES" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ]
