@@ -14,7 +14,7 @@
 # As one script, `set +e` holds, every flow runs, and the verdict is a
 # single check at the end.
 #
-# Env: APK_FILE (from the workflow). No secrets needed.
+# Env: APK_FILE, SF_SHARD (guide|ui|monkey; empty=all). No secrets.
 set +e
 export PATH="$HOME/.maestro/bin:$PATH"
 
@@ -55,18 +55,25 @@ if ! adb install -r -g "$APK_FILE"; then
   exit 1
 fi
 
-# Guide flows (each starts from a clean state).
-run_flow maestro-sf-coldstart-junit.xml maestro/sf-cold-start.yaml; SF_COLD=$?
-run_flow maestro-sf-search-junit.xml maestro/sf-search-lupin.yaml; SF_SEARCH=$?
-run_flow maestro-sf-episodes-junit.xml maestro/sf-episodes.yaml; SF_EP=$?
-run_flow maestro-sf-theme-junit.xml maestro/sf-theme.yaml; SF_THEME=$?
-run_flow maestro-sf-nav-junit.xml maestro/sf-nav.yaml; SF_NAV=$?
-run_flow maestro-sf-mylist-junit.xml maestro/sf-mylist.yaml; SF_MYLIST=$?
-run_flow maestro-sf-platform-junit.xml maestro/sf-platform-world.yaml; SF_PLATFORM=$?
-run_flow maestro-sf-details-junit.xml maestro/sf-details.yaml; SF_DETAILS=$?
-# Matches section chrome (2026-12-30, parity with the Disel gate):
-# static titles only, live content deliberately not gated.
-run_flow maestro-sf-matches-junit.xml maestro/sf-matches.yaml; SF_MATCHES=$?
+SF_COLD=0; SF_SEARCH=0; SF_EP=0; SF_THEME=0; SF_NAV=0; SF_MYLIST=0; SF_PLATFORM=0; SF_DETAILS=0; SF_MATCHES=0; MONKEY_RC=0
+case "${SF_SHARD:-all}" in
+ guide|all)
+  run_flow maestro-sf-coldstart-junit.xml maestro/sf-cold-start.yaml; SF_COLD=$?
+  run_flow maestro-sf-search-junit.xml maestro/sf-search-lupin.yaml; SF_SEARCH=$?
+  run_flow maestro-sf-episodes-junit.xml maestro/sf-episodes.yaml; SF_EP=$?
+  ;;&
+ ui|all)
+  run_flow maestro-sf-theme-junit.xml maestro/sf-theme.yaml; SF_THEME=$?
+  run_flow maestro-sf-nav-junit.xml maestro/sf-nav.yaml; SF_NAV=$?
+  run_flow maestro-sf-mylist-junit.xml maestro/sf-mylist.yaml; SF_MYLIST=$?
+  ;;&
+ monkey|all)
+  run_flow maestro-sf-platform-junit.xml maestro/sf-platform-world.yaml; SF_PLATFORM=$?
+  run_flow maestro-sf-details-junit.xml maestro/sf-details.yaml; SF_DETAILS=$?
+  run_flow maestro-sf-matches-junit.xml maestro/sf-matches.yaml; SF_MATCHES=$?
+  ;;
+ *) echo "::error::unknown SF_SHARD ${SF_SHARD}"; exit 2;;
+esac
 
 # Layer 3 — Monkey stress on the same emulator (2000 events, seeded).
 # 2026-12-30 parity with the Disel gate: the old 4000 @ 200 ms had no
@@ -74,6 +81,7 @@ run_flow maestro-sf-matches-junit.xml maestro/sf-matches.yaml; SF_MATCHES=$?
 # passed), and 200 ms throttle is ANR-prone on a loaded emulator.
 # 2000 @ 500 ms (~17 min nominal) inside a 1500 s bound, completion
 # required, event mix pinned in-app (percentages sum to 100).
+if [ "${SF_SHARD:-all}" = monkey ] || [ "${SF_SHARD:-all}" = all ]; then
 dismiss_anr_dialogs
 timeout 1500 adb shell monkey -p com.disel.streamfinder -s 20261230 --throttle 500 \
   --pct-touch 55 --pct-motion 20 --pct-nav 10 --pct-majornav 5 --pct-anyevent 10 \
@@ -84,6 +92,7 @@ MONKEY_RC=0
 if [ "$MONKEY_CMD_RC" -ne 0 ]; then echo "::error::Monkey did not complete (exit $MONKEY_CMD_RC; 124 = timeout kill) — partial stress is not a pass (see monkey.log)"; MONKEY_RC=1; fi
 if ! grep -q "Events injected: 2000" monkey.log; then echo "::error::Monkey injected fewer than 2000 events — coverage incomplete (see monkey.log)"; MONKEY_RC=1; fi
 if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1; fi
+fi
 
 echo "sf cold=$SF_COLD search=$SF_SEARCH episodes=$SF_EP theme=$SF_THEME nav=$SF_NAV mylist=$SF_MYLIST platform=$SF_PLATFORM details=$SF_DETAILS matches=$SF_MATCHES monkey=$MONKEY_RC" | tee -a "$GITHUB_STEP_SUMMARY"
 
