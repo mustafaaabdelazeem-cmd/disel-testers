@@ -56,24 +56,22 @@ if ! adb install -r -g "$APK_FILE"; then
 fi
 
 SF_COLD=0; SF_SEARCH=0; SF_EP=0; SF_THEME=0; SF_NAV=0; SF_MYLIST=0; SF_PLATFORM=0; SF_DETAILS=0; SF_MATCHES=0; MONKEY_RC=0
-case "${SF_SHARD:-all}" in
- guide|all)
+if [ "${SF_SHARD:-all}" = guide ] || [ "${SF_SHARD:-all}" = all ]; then
   run_flow maestro-sf-coldstart-junit.xml maestro/sf-cold-start.yaml; SF_COLD=$?
   run_flow maestro-sf-search-junit.xml maestro/sf-search-lupin.yaml; SF_SEARCH=$?
   run_flow maestro-sf-episodes-junit.xml maestro/sf-episodes.yaml; SF_EP=$?
-  ;;&
- ui|all)
+fi
+if [ "${SF_SHARD:-all}" = ui ] || [ "${SF_SHARD:-all}" = all ]; then
   run_flow maestro-sf-theme-junit.xml maestro/sf-theme.yaml; SF_THEME=$?
   run_flow maestro-sf-nav-junit.xml maestro/sf-nav.yaml; SF_NAV=$?
   run_flow maestro-sf-mylist-junit.xml maestro/sf-mylist.yaml; SF_MYLIST=$?
-  ;;&
- monkey|all)
+fi
+if [ "${SF_SHARD:-all}" = monkey ] || [ "${SF_SHARD:-all}" = all ]; then
   run_flow maestro-sf-platform-junit.xml maestro/sf-platform-world.yaml; SF_PLATFORM=$?
   run_flow maestro-sf-details-junit.xml maestro/sf-details.yaml; SF_DETAILS=$?
   run_flow maestro-sf-matches-junit.xml maestro/sf-matches.yaml; SF_MATCHES=$?
-  ;;
- *) echo "::error::unknown SF_SHARD ${SF_SHARD}"; exit 2;;
-esac
+fi
+case "${SF_SHARD:-all}" in guide|ui|monkey|all) ;; *) echo "::error::unknown SF_SHARD ${SF_SHARD}"; exit 2;; esac
 
 # Layer 3 — Monkey stress on the same emulator (2000 events, seeded).
 # 2026-12-30 parity with the Disel gate: the old 4000 @ 200 ms had no
