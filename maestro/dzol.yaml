@@ -32,21 +32,15 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
 # so the trending header sits below the fold (on the smaller design
 # emulator it is not even in the hierarchy at the top of Home; gate
 # run 52961751686 design+dzol both timed out here). «المنصات» is the
-# visible above-the-fold row that proves Home rendered; then scroll
-# the trending header itself into view so its presence is still
-# asserted, not assumed. Fast scroll (speed 80, 30% visible, the
-# same tuning as this file's other Home scrolls): the small design
-# emulator died mid-scroll at the default slow speed (device
-# offline, run 52966594488).
+# visible above-the-fold row that proves Home rendered. No scroll
+# to the trending header: this flow tests the chat, «رائج الآن» is
+# asserted by the design/guide flows, and extra Home scrolls kill
+# the small design emulator (device offline, runs 52966594488 and
+# 52970465863). Home stays at the top, so «المنصات» is also the
+# home-return marker below.
 - extendedWaitUntil:
     visible: "المنصات"
     timeout: 120000
-- scrollUntilVisible:
-    element: "رائج الآن"
-    timeout: 30000
-    direction: DOWN
-    visibilityPercentage: 30
-    speed: 80
 # The floating Dzol button (contentDescription "دزول") is a peeking
 # entry now: first tap pops him fully out (4s window), second tap
 # opens the chat (DzolFab). A single tapOn only pops him — run
@@ -99,15 +93,9 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
 - assertVisible: "دزول"
 # Back dismisses the dialog; back on Home.
 - back
-# «رائج الآن» is below the fold at the top of Home now (platforms +
-# studios rows sit above it) — scroll it into view instead of waiting
-# for it to be visible where it is not.
-- scrollUntilVisible:
-    element: "رائج الآن"
+- extendedWaitUntil:
+    visible: "المنصات"
     timeout: 30000
-    direction: DOWN
-    visibilityPercentage: 30
-    speed: 80
 # v66 session persistence: reopening Dzol resumes the SAME chat —
 # the quick-pick reply must still be there, no fresh greeting reset.
 # Reopen: he is peeking again after the dialog closed, so the same
@@ -129,12 +117,6 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
     direction: DOWN
 - assertNotVisible: ".*اختياري ليك الليلة.*"
 - back
-# «رائج الآن» is below the fold at the top of Home now (platforms +
-# studios rows sit above it) — scroll it into view instead of waiting
-# for it to be visible where it is not.
-- scrollUntilVisible:
-    element: "رائج الآن"
+- extendedWaitUntil:
+    visible: "المنصات"
     timeout: 30000
-    direction: DOWN
-    visibilityPercentage: 30
-    speed: 80

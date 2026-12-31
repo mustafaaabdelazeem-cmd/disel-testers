@@ -37,21 +37,16 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 # so the trending header sits below the fold (on the smaller design
 # emulator it is not even in the hierarchy at the top of Home; gate
 # run 52961751686 design+dzol both timed out here). «المنصات» is the
-# visible above-the-fold row that proves Home rendered; then scroll
-# the trending header itself into view so its presence is still
-# asserted, not assumed. Fast scroll (speed 80, 30% visible, the
-# same tuning as this file's other Home scrolls): the small design
-# emulator died mid-scroll at the default slow speed (device
-# offline, run 52966594488).
+# visible above-the-fold row that proves Home rendered. No scroll
+# to the trending header here: «رائج الآن» is asserted later in this
+# flow by the scroll-UP steps from the extra rows, and every extra
+# Home scroll is a chance for the small design emulator to die
+# mid-gesture (device offline in runs 52966594488 and 52970465863,
+# both on these added scrolls; the flow passed end to end in
+# 52968686668).
 - extendedWaitUntil:
     visible: "المنصات"
     timeout: 120000
-- scrollUntilVisible:
-    element: "رائج الآن"
-    timeout: 30000
-    direction: DOWN
-    visibilityPercentage: 30
-    speed: 80
 # Bottom nav labels are visible now (thin-line icons + labels).
 - assertVisible: "الرئيسية"
 - assertVisible: "الريموت"
@@ -145,15 +140,9 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 - takeScreenshot: design-settings-language
 # Back to Home in light mode: screenshot, then scroll to the Top lists.
 - back
-# «رائج الآن» is below the fold at the top of Home now (platforms +
-# studios rows sit above it) — scroll it into view instead of waiting
-# for it to be visible where it is not.
-- scrollUntilVisible:
-    element: "رائج الآن"
-    timeout: 30000
-    direction: DOWN
-    visibilityPercentage: 30
-    speed: 80
+# Home-return marker dropped: the next step taps the fixed header /
+# scrolls Home itself, which proves Home is back without an extra
+# scroll gesture on the fragile design emulator (see top comment).
 - takeScreenshot: design-home-light
 # v52 edit C: sign-in button Arabic must be complete/joined. The
 # profile avatar embeds the Disel sign-in form when signed out.
@@ -172,15 +161,9 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 - assertVisible: "تسجيل الدخول بحساب جوجل"
 - takeScreenshot: design-signin-light
 - back
-# «رائج الآن» is below the fold at the top of Home now (platforms +
-# studios rows sit above it) — scroll it into view instead of waiting
-# for it to be visible where it is not.
-- scrollUntilVisible:
-    element: "رائج الآن"
-    timeout: 30000
-    direction: DOWN
-    visibilityPercentage: 30
-    speed: 80
+# Home-return marker dropped: the next step taps the fixed header /
+# scrolls Home itself, which proves Home is back without an extra
+# scroll gesture on the fragile design emulator (see top comment).
 - scrollUntilVisible:
     element: "IMDb Top 50 — أفلام"
     timeout: 30000

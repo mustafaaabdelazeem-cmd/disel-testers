@@ -58,7 +58,11 @@ jobs:
           # live in the iptv part, which keeps pixel_7.
           - part: design
             profile: pixel_3a
-            ram: 4096M
+            # 4096M guest RAM kept dying mid-Home-scroll (device
+            # offline, runs 52966594488/52970465863); guide/iptv
+            # parts run 6144M on the bigger profile and stay up.
+            # Keep the small screen, give it the same RAM.
+            ram: 6144M
           - part: iptv
             profile: pixel_7
             ram: 6144M
