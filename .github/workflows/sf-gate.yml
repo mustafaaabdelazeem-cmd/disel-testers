@@ -36,10 +36,13 @@ env:
 
 jobs:
   maestro:
-    name: "Maestro flows + Monkey"
+    name: "Maestro ${{ matrix.shard }} + Monkey shard"
     runs-on: ubuntu-latest
-    # 90 min is plenty: 9 Maestro flows + Monkey 2000, no IPTV publish poll.
-    timeout-minutes: 90
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [guide, ui, monkey]
     steps:
       - uses: actions/checkout@v4
 
@@ -74,8 +77,8 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_7
-          ram-size: 4096M
+          profile: pixel_3a
+          ram-size: 6144M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           # One script file, not an inline block: the runner executes each
@@ -85,6 +88,8 @@ jobs:
           # 48065618578, skipping the later batches and Monkey.
           # See maestro/run-gate-sf.sh. No secrets: StreamFinder has no IPTV.
           script: bash maestro/run-gate-sf.sh
+        env:
+          SF_SHARD: ${{ matrix.shard }}
 
       - name: List produced reports
         if: always()
@@ -93,7 +98,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: maestro-results
+          name: maestro-results-${{ matrix.shard }}
           path: |
             maestro-*.xml
             monkey.log
@@ -103,7 +108,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: maestro-screenshots
+          name: maestro-screenshots-${{ matrix.shard }}
           path: maestro-tests
           if-no-files-found: warn
           retention-days: 14
