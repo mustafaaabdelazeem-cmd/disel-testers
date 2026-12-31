@@ -63,7 +63,12 @@ jobs:
           # APK is arm64-only (INSTALL_FAILED_NO_MATCHING_ABIS, run
           # 52980526819), so design stays google_apis.
           - part: design
-            profile: pixel_3a
+            # pixel_3a emulator kept dying mid-Home-scroll (device
+            # offline in most attempts today, latest 52984155342);
+            # the guide part on pixel_7/6144M passed every run, so
+            # design joins it (the old pixel_7 design deaths were
+            # before 6144M RAM, 4 cores and the fast-scroll tuning).
+            profile: pixel_7
             ram: 6144M
             target: google_apis
           - part: iptv
