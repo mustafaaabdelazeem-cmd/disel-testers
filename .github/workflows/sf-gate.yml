@@ -48,6 +48,87 @@ jobs:
 
       - name: Download the APK (release asset)
         run: |
+          # -f + size/PK checks: parity with disel-gate.yml (a 404
+          # body used to pass test -s and parse-fail at adb install).
+          curl -fsSL --retry 3 -o "$APK_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
+          ls -la "$APK_FILE"
+          sha256sum "$APK_FILE" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$(stat -c%s "$APK_FILE")" -gt 1000000
+          test "$(head -c 2 "$APK_FILE")" = "PK"
+
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.maestro/bin:$PATH"
+          maestro --version
+
+      - name: Enable KVM
+        # GitHub runners do not expose /dev/kvm to the job user by default,
+        # so the emulator refuses to boot ("-accel off is not supported").
+        # Standard KVM enablement (same as the template's agent-testers.yml).
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Flows + Monkey on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_atd
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 6144M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          # One script file, not an inline block: the runner executes each
+          # line of an inline script as a separate `sh -c`, so `set +e`
+          # and `$?` capture do not survive across lines — the first
+          # failing batch aborted the whole step in Disel gate run
+          # 48065618578, skipping the later batches and Monkey.
+          # See maestro/run-gate-sf.sh. No secrets: StreamFinder has no IPTV.
+          script: bash maestro/run-gate-sf.sh
+        env:
+          SF_SHARD: ${{ matrix.shard }}
+
+      - name: List produced reports
+        if: always()
+        run: ls -la maestro-*.xml monkey.log 2>/dev/null || true; ls ~/.maestro/tests/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-results-${{ matrix.shard }}
+          path: |
+            maestro-*.xml
+            monkey.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-screenshots-${{ matrix.shard }}
+          path: maestro-tests
+          if-no-files-found: warn
+          retention-days: 14
+
+  robot-map:
+    name: "Robot map (model-free explorer)"
+    outputs:
+      verdict: ${{ steps.robot.outputs.verdict }}
+    if: ${{ inputs.run_robot_map }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dispatch agent-testers.yml with map=robot (all Android personas, model-free)
+        id: robot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_URL: "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
+        run: |
           # Summary decoupling (2026-12-31): this job reports a verdict
           # output. Only a CONFIRMED non-success robot conclusion is an
           # app failure (exit 1 + summary red). GitHub API failures to

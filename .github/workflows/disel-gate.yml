@@ -95,6 +95,112 @@ jobs:
 
       - name: Download the APK (release asset)
         run: |
+          # -f: a 404 must fail HERE, not save a 9-byte "Not Found" body
+          # that passes test -s and parse-fails at adb install (v58 3-5).
+          # Prefer the x86_64 gate twin (same code/catalog, extra x86_64
+          # native libs) when the release carries one: running the
+          # arm64-only APK on the x86_64 emulator goes through ARM
+          # translation (VLC native code included), which is heavy
+          # enough to kill the emulator mid-flow (runs 52443921081,
+          # 52581951637: device 'emulator-5554' not found during the
+          # design flow). Fall back to the arm64 asset for older tags.
+          GATE_FILE="${APK_FILE%.apk}-gate-x86.apk"
+          if curl -fsSL --retry 3 -o "$GATE_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/$GATE_FILE"; then
+            echo "Using x86_64 gate twin: $GATE_FILE"
+            APK_FILE="$GATE_FILE"
+            echo "APK_FILE=$APK_FILE" >> "$GITHUB_ENV"
+          else
+            echo "No gate twin for this tag; using $APK_FILE"
+            curl -fsSL --retry 3 -o "$APK_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
+          fi
+          ls -la "$APK_FILE"
+          sha256sum "$APK_FILE" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$(stat -c%s "$APK_FILE")" -gt 1000000
+          test "$(head -c 2 "$APK_FILE")" = "PK"
+
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.maestro/bin:$PATH"
+          maestro --version
+
+      - name: Enable KVM
+        # GitHub runners do not expose /dev/kvm to the job user by default,
+        # so the emulator refuses to boot ("-accel off is not supported").
+        # Standard KVM enablement (same as the template's agent-testers.yml).
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Flows + counts + Monkey on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          ram-size: ${{ matrix.ram }} # per-part, see matrix above
+          cores: 4 # v90 run 52097021699: Monkey ANR with CPU pressure 73% / load 7.0 on 2 cores; runner has 4 vCPU
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics -camera-back none -camera-front none
+          # One script file, not an inline block: the runner executes each
+          # line of an inline script as a separate `sh -c`, so `set +e`
+          # and `$?` capture do not survive across lines — the first
+          # failing batch aborted the whole step in run 48065618578,
+          # skipping batches 2-4, the grid counts and Monkey.
+          # See maestro/run-gate.sh (IPTV secrets arrive via step env).
+          script: bash maestro/run-gate.sh
+        env:
+          GATE_PART: ${{ matrix.part }}
+          IPTV_SERVER: ${{ secrets.IPTV_SERVER }}
+          IPTV_USER: ${{ secrets.IPTV_USER }}
+          IPTV_PASS: ${{ secrets.IPTV_PASS }}
+
+      - name: List produced reports
+        if: always()
+        run: ls -la maestro-*.xml window_dump_*.xml monkey.log 2>/dev/null || true; ls ~/.maestro/tests/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-results-${{ matrix.part }}
+          path: |
+            maestro-*.xml
+            window_dump_*.xml
+            monkey.log
+            anr-traces.txt
+            anr-meminfo.txt
+            anr-logcat.txt
+            anr-dropbox.txt
+            flow-failure-logcat.txt
+          if-no-files-found: warn
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-screenshots-${{ matrix.part }}
+          path: maestro-tests
+          if-no-files-found: warn
+          retention-days: 14
+
+  robot-map:
+    name: "Robot map (model-free explorer)"
+    outputs:
+      verdict: ${{ steps.robot.outputs.verdict }}
+    if: ${{ github.event_name == 'release' || inputs.run_robot_map }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dispatch agent-testers.yml with map=robot (all Android personas, model-free)
+        id: robot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_URL: "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
+        run: |
           # Summary decoupling (2026-12-31): this job reports a verdict
           # output. Only a CONFIRMED non-success robot conclusion is an
           # app failure (exit 1 + summary red). GitHub API failures to
