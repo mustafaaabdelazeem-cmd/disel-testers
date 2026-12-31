@@ -5,10 +5,13 @@
 #   on every render: «+» when not in My List, red «✓» when it is
 #   (refreshHeroMyListBtn). The assert right after the tap is synchronous
 #   and deterministic.
-# - The details-page «قائمة المشاهدة» option button carries a «✓✓» TextView
-#   that is VISIBLE only while the title is in My List (doubleCheck) — so
-#   assertVisible / assertNotVisible «✓✓» is a deterministic state read,
-#   no toast timing involved.
+# - The details-page «قائمة المشاهدة» option button shows a «✓✓» TextView
+#   only while the title is in My List (doubleCheck) — BUT Maestro's
+#   hierarchy merges the GONE checks text into every option button's
+#   accessibility text, so «✓✓» reads as visible on all four buttons
+#   even when nothing is added (2026-12-31 run 52882625814: the
+#   assertNotVisible before adding Wednesday could never pass). The
+#   deterministic state read is My List presence/absence itself.
 # - The round-trip title is Wednesday (2022): it can NEVER be the hero
 #   title added in step 1 — hero series are buzzTop (year >= 2024 only)
 #   plus the 5 pinned series (Lupin, 12 12 12, Prison Break, Breaking Bad,
@@ -46,7 +49,7 @@ name: My List — hero add, presence, Wednesday add/remove
 # The item persisted into My List (empty state gone).
 - tapOn:
     id: "navMyList"
-- assertNotVisible: "قائمتك فاضية"
+- assertNotVisible: "قائمتك فاضية.*"
 - takeScreenshot: mylist-added
 # Back Home: screenshot for the visual persist check (see header comment —
 # NOT hard-asserted, the hero rotates every 9 s).
@@ -74,9 +77,7 @@ name: My List — hero add, presence, Wednesday add/remove
     element: "قائمة المشاهدة"
     timeout: 30000
     direction: DOWN
-- assertNotVisible: "✓✓"
 - tapOn: "قائمة المشاهدة"
-- assertVisible: "✓✓"
 - takeScreenshot: mylist-wednesday-added
 - back
 - tapOn:
@@ -94,9 +95,7 @@ name: My List — hero add, presence, Wednesday add/remove
     element: "قائمة المشاهدة"
     timeout: 30000
     direction: DOWN
-- assertVisible: "✓✓"
 - tapOn: "قائمة المشاهدة"
-- assertNotVisible: "✓✓"
 - back
 - tapOn:
     id: "navMyList"

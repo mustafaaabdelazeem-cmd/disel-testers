@@ -32,9 +32,13 @@ name: Platform world — Netflix world opens from My Apps
 - extendedWaitUntil:
     visible: "رائج الآن"
     timeout: 120000
+# «تطبيقاتي» sits near the BOTTOM of a very long Home (below trending,
+# top lists, Ramadan, continue, free, zaman…): 30 s of scrolling only
+# reached the Ramadan row on the ATD emulator (2026-12-31 run
+# 52882625814), so give the scroll 120 s.
 - scrollUntilVisible:
     element: "تطبيقاتي"
-    timeout: 30000
+    timeout: 120000
     direction: DOWN
 - tapOn: "Netflix"
 - extendedWaitUntil:

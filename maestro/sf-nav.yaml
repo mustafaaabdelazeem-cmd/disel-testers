@@ -49,10 +49,13 @@ name: Bottom nav — every tab opens
 # My List tab: fresh install shows the empty state.
 - tapOn:
     id: "navMyList"
+# Maestro text selectors are full-match regexes: the empty-state text
+# is the long sentence, so the bare prefix never matches (2026-12-31
+# run 52882625814 — the screen was correct, the selector was not).
 - extendedWaitUntil:
-    visible: "قائمتك فاضية"
+    visible: "قائمتك فاضية.*"
     timeout: 15000
-- assertVisible: "قائمتك فاضية"
+- assertVisible: "قائمتك فاضية.*"
 - takeScreenshot: nav-mylist
 # Matches tab: first open shows the favourites picker — dismiss it.
 - tapOn:

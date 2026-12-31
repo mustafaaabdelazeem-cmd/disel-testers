@@ -7,8 +7,11 @@
 #   unreachable from the runner the button never flips; the screenshot
 #   then shows the actual state.
 # - SF has NO red «شاهد الآن» button — that button is Disel-only. In SF
-#   «شاهد الآن» is the SECTION title (quality chips «الكل»/«4K»/«FHD»/«HD»
-#   + tappable platform-logo rows), so it is asserted, never tapped.
+#   «شاهد الآن» is the SECTION title (tappable platform-logo rows; the
+#   quality chips were deliberately removed — per-title quality is
+#   unknown, never claimed), so it is asserted, never tapped. The
+#   platform row itself is proven by «غير مشترك» under the Netflix
+#   logo (fresh install, no subscriptions; 2026-12-31 run 52882625814).
 #   Platform logos are icons (no text) — the screenshot is reviewed by
 #   Muse for the logos and the «N موسم» line under series platforms.
 # - Description: Lupin has a catalog Arabic description, so NO marker is
@@ -52,7 +55,7 @@ name: Details page — trailer, watch section, description
     visible: "شاهد الآن"
     timeout: 30000
 - assertVisible: "شاهد الآن"
-- assertVisible: "الكل"
+- assertVisible: "غير مشترك"
 - takeScreenshot: lupin-details-top
 # Trailer button flips from «جاري تجهيز التريلر…» once live TMDB returns.
 - extendedWaitUntil:

@@ -59,8 +59,13 @@ name: Search Lupin — details keeps seasons and episodes
     timeout: 30000
     direction: DOWN
 - assertVisible: "المواسم"
-- extendedWaitUntil:
-    visible: "أحدث الحلقات"
+# 2026-12-31 (run 52882625814): «المواسم» can already sit at the bottom
+# edge, so the scroll above may not move at all and «أحدث الحلقات» stays
+# below the fold — scrollUntilVisible it (extendedWaitUntil never
+# scrolls; that timed out on a correct screen).
+- scrollUntilVisible:
+    element: "أحدث الحلقات"
     timeout: 60000
+    direction: DOWN
 - assertVisible: "أحدث الحلقات"
 - takeScreenshot: lupin-seasons-episodes

@@ -10,8 +10,10 @@
 #   «يتبع الجهاز» / «فاتح» / «داكن»), so tapping «فاتح»/«داكن» as TEXT
 #   would not work — and a text assert on «فاتح» cannot prove the mode
 #   either, because the icon buttons carry «فاتح» as contentDescription
-#   in BOTH themes. The Settings visit below only asserts the «وضع المظهر»
-#   label is present; the mode itself is proven by the screenshots.
+#   in BOTH themes. The Settings visit below asserts the appearance
+#   row subtitle «فاتح — أبيض ودهبي» (2026-12-31 run 52882625814: the
+#   old «وضع المظهر» label no longer exists; the row is «المظهر» with
+#   that subtitle in light mode, which also proves the toggle worked).
 # - Toggling recreates the activity, so re-wait for «رائج الآن» after
 #   every toggle.
 appId: com.disel.streamfinder
@@ -44,7 +46,7 @@ name: Theme light then dark — screenshots for colour review
 - tapOn:
     id: "topSettings"
 - extendedWaitUntil:
-    visible: "وضع المظهر"
+    visible: "فاتح — أبيض ودهبي"
     timeout: 15000
 - takeScreenshot: settings-light
 - back
