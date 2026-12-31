@@ -62,11 +62,14 @@ name: Bottom nav — every tab opens
     id: "navMatches"
 - takeScreenshot: nav-matches
 - tapOn: "إلغاء"
-# Guide search via the top-bar search icon.
+# Guide search via the top-bar search icon. Its header is the search
+# hero («دوّر على فيلم أو مسلسل، واعرف بيتعرض فين»), NOT «ترند كل
+# تطبيق» — that header belongs to the Movies/Series guide above
+# (2026-12-31 rerun 52884437247: search opened correctly, assert stale).
 - tapOn:
     id: "topSearch"
 - extendedWaitUntil:
-    visible: "ترند كل تطبيق"
+    visible: "دوّر على فيلم أو مسلسل، واعرف بيتعرض فين"
     timeout: 15000
 - takeScreenshot: nav-guide
 - tapOn:
