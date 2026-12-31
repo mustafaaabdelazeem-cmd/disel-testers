@@ -3,7 +3,10 @@
 # the single long design flow kept dying mid-Home-scroll (device
 # offline in most attempts 2026-12-31) while shorter flows on the
 # same profile pass. Fresh install starts dark; set light first so
-# the Remote screenshots match the original flow.
+# the Remote screenshots match the original flow. Home scrolls are
+# slow (speed 40): speed 80 flings past small row headers between
+# hierarchy checks (run 52987577435 overshot «أفضل رعب» to the
+# Ramadan/prayer rows).
 appId: com.disel.launcher
 name: Design B — fuller Home + Sections + identical Remote pad
 ---
@@ -37,8 +40,8 @@ name: Design B — fuller Home + Sections + identical Remote pad
     element: "IMDb Top 50 — أفلام"
     timeout: 30000
     direction: DOWN
-    visibilityPercentage: 30
-    speed: 80
+    visibilityPercentage: 50
+    speed: 40
 - assertVisible: "IMDb Top 50 — أفلام"
 # v48 gate run 2: the poster meta line was clipped by the 210dp rows —
 # the Top-50 rank-1 card must show its English title underneath. Maestro
@@ -50,8 +53,8 @@ name: Design B — fuller Home + Sections + identical Remote pad
     element: ".*Interstellar.*"
     timeout: 30000
     direction: DOWN
-    visibilityPercentage: 30
-    speed: 80
+    visibilityPercentage: 50
+    speed: 40
 # v49 rating chip: the Top-50 poster cards carry the pill chip on the
 # poster itself ("★ 8.6 • 86%" — score + percentage), not just the ★
 # in the meta line below.
@@ -64,15 +67,15 @@ name: Design B — fuller Home + Sections + identical Remote pad
     element: "أفضل رعب"
     timeout: 60000
     direction: DOWN
-    visibilityPercentage: 30
-    speed: 80
+    visibilityPercentage: 50
+    speed: 40
 - assertVisible: "أفضل رعب"
 - scrollUntilVisible:
     element: "أفضل مغامرات"
     timeout: 60000
     direction: DOWN
-    visibilityPercentage: 30
-    speed: 80
+    visibilityPercentage: 50
+    speed: 40
 - assertVisible: "أفضل مغامرات"
 - takeScreenshot: design-home-extra-rows
 # Sections hub: the Connect-TV card + 6-icon grid ONLY. v50 edit #6:
@@ -88,8 +91,8 @@ name: Design B — fuller Home + Sections + identical Remote pad
     element: "حسب النوع"
     timeout: 30000
     direction: DOWN
-    visibilityPercentage: 30
-    speed: 80
+    visibilityPercentage: 50
+    speed: 40
 - assertVisible: "حسب النوع"
 - assertNotVisible: "قد يعجبك"
 - assertNotVisible: "اشتراكاتي"
@@ -118,8 +121,8 @@ name: Design B — fuller Home + Sections + identical Remote pad
     element: "Disel Remote"
     timeout: 30000
     direction: DOWN
-    visibilityPercentage: 30
-    speed: 80
+    visibilityPercentage: 50
+    speed: 40
 - tapOn: "Disel Remote"
 - extendedWaitUntil:
     visible: "ربط الشاشة"
