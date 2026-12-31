@@ -34,15 +34,19 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
 # run 52961751686 design+dzol both timed out here). «المنصات» is the
 # visible above-the-fold row that proves Home rendered; then scroll
 # the trending header itself into view so its presence is still
-# asserted, not assumed.
+# asserted, not assumed. Fast scroll (speed 80, 30% visible, the
+# same tuning as this file's other Home scrolls): the small design
+# emulator died mid-scroll at the default slow speed (device
+# offline, run 52966594488).
 - extendedWaitUntil:
     visible: "المنصات"
     timeout: 120000
 - scrollUntilVisible:
     element: "رائج الآن"
-    timeout: 60000
+    timeout: 30000
     direction: DOWN
-    visibilityPercentage: 50
+    visibilityPercentage: 30
+    speed: 80
 # The floating Dzol button (contentDescription "دزول") opens the chat.
 - tapOn: "دزول"
 - extendedWaitUntil:
@@ -95,9 +99,10 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
 # for it to be visible where it is not.
 - scrollUntilVisible:
     element: "رائج الآن"
-    timeout: 60000
+    timeout: 30000
     direction: DOWN
-    visibilityPercentage: 50
+    visibilityPercentage: 30
+    speed: 80
 # v66 session persistence: reopening Dzol resumes the SAME chat —
 # the quick-pick reply must still be there, no fresh greeting reset.
 - tapOn: "دزول"
@@ -122,6 +127,7 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
 # for it to be visible where it is not.
 - scrollUntilVisible:
     element: "رائج الآن"
-    timeout: 60000
+    timeout: 30000
     direction: DOWN
-    visibilityPercentage: 50
+    visibilityPercentage: 30
+    speed: 80

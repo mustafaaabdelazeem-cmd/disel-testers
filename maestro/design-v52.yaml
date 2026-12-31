@@ -39,15 +39,19 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 # run 52961751686 design+dzol both timed out here). «المنصات» is the
 # visible above-the-fold row that proves Home rendered; then scroll
 # the trending header itself into view so its presence is still
-# asserted, not assumed.
+# asserted, not assumed. Fast scroll (speed 80, 30% visible, the
+# same tuning as this file's other Home scrolls): the small design
+# emulator died mid-scroll at the default slow speed (device
+# offline, run 52966594488).
 - extendedWaitUntil:
     visible: "المنصات"
     timeout: 120000
 - scrollUntilVisible:
     element: "رائج الآن"
-    timeout: 60000
+    timeout: 30000
     direction: DOWN
-    visibilityPercentage: 50
+    visibilityPercentage: 30
+    speed: 80
 # Bottom nav labels are visible now (thin-line icons + labels).
 - assertVisible: "الرئيسية"
 - assertVisible: "الريموت"
@@ -146,9 +150,10 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 # for it to be visible where it is not.
 - scrollUntilVisible:
     element: "رائج الآن"
-    timeout: 60000
+    timeout: 30000
     direction: DOWN
-    visibilityPercentage: 50
+    visibilityPercentage: 30
+    speed: 80
 - takeScreenshot: design-home-light
 # v52 edit C: sign-in button Arabic must be complete/joined. The
 # profile avatar embeds the Disel sign-in form when signed out.
@@ -172,9 +177,10 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 # for it to be visible where it is not.
 - scrollUntilVisible:
     element: "رائج الآن"
-    timeout: 60000
+    timeout: 30000
     direction: DOWN
-    visibilityPercentage: 50
+    visibilityPercentage: 30
+    speed: 80
 - scrollUntilVisible:
     element: "IMDb Top 50 — أفلام"
     timeout: 30000
