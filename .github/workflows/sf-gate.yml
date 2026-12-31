@@ -48,115 +48,83 @@ jobs:
 
       - name: Download the APK (release asset)
         run: |
-          # -f + size/PK checks: parity with disel-gate.yml (a 404
-          # body used to pass test -s and parse-fail at adb install).
-          curl -fsSL --retry 3 -o "$APK_FILE" "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
-          ls -la "$APK_FILE"
-          sha256sum "$APK_FILE" | tee -a "$GITHUB_STEP_SUMMARY"
-          test "$(stat -c%s "$APK_FILE")" -gt 1000000
-          test "$(head -c 2 "$APK_FILE")" = "PK"
-
-      - name: Install Maestro CLI
-        run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
-          export PATH="$HOME/.maestro/bin:$PATH"
-          maestro --version
-
-      - name: Enable KVM
-        # GitHub runners do not expose /dev/kvm to the job user by default,
-        # so the emulator refuses to boot ("-accel off is not supported").
-        # Standard KVM enablement (same as the template's agent-testers.yml).
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-
-      - name: Flows + Monkey on emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_atd
-          arch: x86_64
-          profile: pixel_7
-          ram-size: 6144M
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          # One script file, not an inline block: the runner executes each
-          # line of an inline script as a separate `sh -c`, so `set +e`
-          # and `$?` capture do not survive across lines — the first
-          # failing batch aborted the whole step in Disel gate run
-          # 48065618578, skipping the later batches and Monkey.
-          # See maestro/run-gate-sf.sh. No secrets: StreamFinder has no IPTV.
-          script: bash maestro/run-gate-sf.sh
-        env:
-          SF_SHARD: ${{ matrix.shard }}
-
-      - name: List produced reports
-        if: always()
-        run: ls -la maestro-*.xml monkey.log 2>/dev/null || true; ls ~/.maestro/tests/ 2>/dev/null || true
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: maestro-results-${{ matrix.shard }}
-          path: |
-            maestro-*.xml
-            monkey.log
-          if-no-files-found: warn
-          retention-days: 14
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: maestro-screenshots-${{ matrix.shard }}
-          path: maestro-tests
-          if-no-files-found: warn
-          retention-days: 14
-
-  robot-map:
-    name: "Robot map (model-free explorer)"
-    if: ${{ inputs.run_robot_map }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Dispatch agent-testers.yml with map=robot (all Android personas, model-free)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          APK_URL: "https://github.com/${{ github.repository }}/releases/download/${{ env.APK_TAG }}/${{ env.APK_FILE }}"
-        run: |
-          gh workflow run agent-testers.yml \
-            -f app_id=com.disel.streamfinder \
-            -f android_build="curl -fsSL -o ${{ env.APK_FILE }} $APK_URL" \
-            -f apk_path="${{ env.APK_FILE }}" \
-            -f brief=briefs/streamfinder.md \
-            -f android_personas=all \
-            -f ios_personas=none \
-            -f map=robot
-          # The dispatched run takes a moment to appear; then wait for it.
-          sleep 20
-          RUN_ID=$(gh run list --workflow agent-testers.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          # Summary decoupling (2026-12-31): this job reports a verdict
+          # output. Only a CONFIRMED non-success robot conclusion is an
+          # app failure (exit 1 + summary red). GitHub API failures to
+          # dispatch/confirm are verdict=infra-unknown: loud warning,
+          # exit 0, summary stays green on the Maestro/Monkey verdict,
+          # and the robot must be re-run before shipping. A real robot
+          # failure is never hidden by this.
+          BEFORE=$(date -u +%FT%TZ)
+          DISPATCHED=""
+          for attempt in 1 2 3; do
+            if gh workflow run agent-testers.yml \
+              -f app_id=com.disel.streamfinder \
+              -f android_build="curl -fsSL -o ${{ env.APK_FILE }} $APK_URL" \
+              -f apk_path="${{ env.APK_FILE }}" \
+              -f brief=briefs/streamfinder.md \
+              -f android_personas=all \
+              -f ios_personas=none \
+              -f map=robot; then
+              DISPATCHED=1
+              break
+            fi
+            echo "robot dispatch attempt $attempt failed (GitHub API?)"
+            sleep 30
+            # A failed dispatch call may still have created the run;
+            # check before retrying so we never dispatch twice.
+            FOUND=$(gh run list --workflow agent-testers.yml --created ">=$BEFORE" --json databaseId,displayTitle --jq '[.[] | select(.displayTitle | contains("com.disel.streamfinder"))][0].databaseId // ""' 2>/dev/null || echo "")
+            if [ -n "$FOUND" ] && [ "$FOUND" != "null" ]; then
+              DISPATCHED=1
+              break
+            fi
+          done
+          if [ -z "$DISPATCHED" ]; then
+            echo "verdict=infra-unknown" >> "$GITHUB_OUTPUT"
+            echo "::warning::robot dispatch failed (GitHub API) — robot NOT run; re-run robot before shipping" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Identify OUR run (RUN_ID race fix): created after BEFORE and
+          # its run-name carries our app_id (agent-testers.yml run-name),
+          # so a parallel gate for the other flavor cannot be picked up.
+          RUN_ID=""
+          for i in 1 2 3 4 5 6; do
+            sleep 10
+            RUN_ID=$(gh run list --workflow agent-testers.yml --created ">=$BEFORE" --json databaseId,displayTitle --jq '[.[] | select(.displayTitle | contains("com.disel.streamfinder"))][0].databaseId // ""' 2>/dev/null || echo "")
+            if [ -n "$RUN_ID" ] && [ "$RUN_ID" != "null" ]; then
+              break
+            fi
+            RUN_ID=""
+          done
+          if [ -z "$RUN_ID" ]; then
+            echo "verdict=infra-unknown" >> "$GITHUB_OUTPUT"
+            echo "::warning::robot run could not be identified (GitHub API) — result unconfirmed; re-run robot before shipping" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           echo "robot map run id: $RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
-          # Parity with disel-gate.yml: retry the watch and fall back
-          # to polling the run conclusion (a transient GitHub API 502
-          # in `gh run watch` must not fail a green robot map).
+          # Retry the watch and fall back to polling the run conclusion:
+          # the verdict must come from the agent run, not one API call.
           for attempt in 1 2 3 4 5; do
             if gh run watch "$RUN_ID" --exit-status; then
+              echo "verdict=success" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             CONCLUSION=$(gh api "repos/${{ github.repository }}/actions/runs/$RUN_ID" --jq '.conclusion // ""' 2>/dev/null || echo "")
             echo "robot watch attempt $attempt failed; agent run conclusion: ${CONCLUSION:-unknown}"
             if [ "$CONCLUSION" = "success" ]; then
+              echo "verdict=success" >> "$GITHUB_OUTPUT"
               exit 0
             fi
             if [ -n "$CONCLUSION" ]; then
+              echo "verdict=app-failure" >> "$GITHUB_OUTPUT"
+              echo "::error::robot map run $RUN_ID concluded: $CONCLUSION"
               exit 1
             fi
             sleep 20
           done
-          echo "::error::robot map watch could not confirm the agent run result"
-          exit 1
+          echo "verdict=infra-unknown" >> "$GITHUB_OUTPUT"
+          echo "::warning::robot result unconfirmed (GitHub API) — Maestro/Monkey verdict is real; re-run robot before shipping" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 0
 
   gate-summary:
     name: "Gate summary"
@@ -169,7 +137,7 @@ jobs:
             echo "## StreamFinder gate — ${{ env.APK_TAG }} / ${{ env.APK_FILE }}"
             echo ""
             echo "- Maestro flows + Monkey: **${{ needs.maestro.result }}**"
-            echo "- Robot map (all Android personas, model-free): **${{ needs.robot-map.result }}**"
+            echo "- Robot map (all Android personas, model-free) verdict: **${{ needs.robot-map.outputs.verdict }}** (job: ${{ needs.robot-map.result }}; empty verdict = deliberately skipped)"
             echo ""
             echo "RED means fix, rebuild, re-run the gate. Never present a red build as ready."
             echo "Robot-map details are encrypted; collect them on the VM with: bash scripts/collect.sh <run id>"
@@ -178,4 +146,17 @@ jobs:
           # (parity with disel-gate.yml; a green summary on a red
           # gate is a false green in the checks list).
           if [ "${{ needs.maestro.result }}" != "success" ]; then exit 1; fi
+          # Summary decoupling (2026-12-31): only a confirmed robot
+          # non-success reddens the summary. infra-unknown (GitHub API
+          # dispatch/confirm failure) is a loud warning, not red, and
+          # means re-run the robot before shipping — not a pass.
+          # A robot job that itself failed/cancelled without a verdict
+          # (e.g. checkout died) still reddens: never hide a failure.
           case "${{ needs.robot-map.result }}" in success|skipped) ;; *) exit 1 ;; esac
+          case "${{ needs.robot-map.outputs.verdict }}" in
+            success) ;;
+            "") ;; # robot deliberately skipped (run_robot_map=false)
+            infra-unknown)
+              echo "::warning::ROBOT MAP NOT CONFIRMED (GitHub API) — Maestro/Monkey verdict above is real; re-run robot before shipping" | tee -a "$GITHUB_STEP_SUMMARY" ;;
+            *) exit 1 ;; # app-failure: confirmed robot failure still reddens
+          esac

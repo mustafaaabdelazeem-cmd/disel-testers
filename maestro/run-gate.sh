@@ -73,7 +73,7 @@ esac
 # emulator lives half as long. Default "all" keeps the old behaviour.
 GATE_PART="${GATE_PART:-all}"
 GUIDE_COLD=0; GUIDE_SEARCH=0; GUIDE_EP=0; GUIDE_THEME=0; GUIDE_NAV=0
-DESIGN_RC=0; DESIGNB_RC=0; DZOL_RC=0; MATCHES_RC=0; IPTV_RC=0; HORROR_RC=0; REST_FOLDER=0
+DESIGN_RC=0; DESIGNB_RC=0; DZOL_RC=0; MATCHES_RC=0; FILTER_RC=0; IPTV_RC=0; HORROR_RC=0; REST_FOLDER=0
 REST_CW=0; GRID_RC=0; MONKEY_RC=0; IPTV_WATCH_RC=0
 echo "gate part: $GATE_PART"
 
@@ -87,6 +87,8 @@ run_flow maestro-nav-junit.xml maestro/bottom-nav.yaml; GUIDE_NAV=$?
 # Matches section chrome (2026-12-30): date bar + ترتيب/هدافين/فرقي
 # static titles; live content deliberately not gated (Worker quota).
 run_flow maestro-matches-junit.xml maestro/matches.yaml; MATCHES_RC=$?
+# Filter sheet (items 12-14): icon-only entry, sort first, studios.
+run_flow maestro-filter-junit.xml maestro/filter-sheet.yaml; FILTER_RC=$?
 
 fi
 if [ "$GATE_PART" = "all" ] || [ "$GATE_PART" = "design" ]; then
@@ -483,7 +485,7 @@ if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then
 fi
 
 fi
-echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV matches=$MATCHES_RC design=$DESIGN_RC designb=$DESIGNB_RC dzol=$DZOL_RC iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC watch=$IPTV_WATCH_RC" | tee -a "$GITHUB_STEP_SUMMARY"
+echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV matches=$MATCHES_RC filter=$FILTER_RC design=$DESIGN_RC designb=$DESIGNB_RC dzol=$DZOL_RC iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC watch=$IPTV_WATCH_RC" | tee -a "$GITHUB_STEP_SUMMARY"
 
 # v47 (gate run 48682307307): two flows failed on a launchApp that
 # never brought the app forward (failure screenshots showed the Android
@@ -500,4 +502,4 @@ timeout 60 adb logcat -d 2>/dev/null | grep -a "FATAL\|AndroidRuntime" | grep -a
 # are uploaded even when the gate is RED.
 cp -r ~/.maestro/tests ./maestro-tests 2>/dev/null || true
 
-[ "$GUIDE_COLD" -eq 0 ] && [ "$GUIDE_SEARCH" -eq 0 ] && [ "$GUIDE_EP" -eq 0 ] && [ "$GUIDE_THEME" -eq 0 ] && [ "$GUIDE_NAV" -eq 0 ] && [ "$MATCHES_RC" -eq 0 ] && [ "$DESIGN_RC" -eq 0 ] && [ "$DESIGNB_RC" -eq 0 ] && [ "$DZOL_RC" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_FOLDER" -eq 0 ] && [ "$REST_CW" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ] && [ "$IPTV_WATCH_RC" -eq 0 ]
+[ "$GUIDE_COLD" -eq 0 ] && [ "$GUIDE_SEARCH" -eq 0 ] && [ "$GUIDE_EP" -eq 0 ] && [ "$GUIDE_THEME" -eq 0 ] && [ "$GUIDE_NAV" -eq 0 ] && [ "$MATCHES_RC" -eq 0 ] && [ "$FILTER_RC" -eq 0 ] && [ "$DESIGN_RC" -eq 0 ] && [ "$DESIGNB_RC" -eq 0 ] && [ "$DZOL_RC" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_FOLDER" -eq 0 ] && [ "$REST_CW" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ] && [ "$IPTV_WATCH_RC" -eq 0 ]

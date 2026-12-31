@@ -55,11 +55,13 @@ if ! adb install -r -g "$APK_FILE"; then
   exit 1
 fi
 
-SF_COLD=0; SF_SEARCH=0; SF_EP=0; SF_THEME=0; SF_NAV=0; SF_MYLIST=0; SF_PLATFORM=0; SF_DETAILS=0; SF_MATCHES=0; MONKEY_RC=0
+SF_COLD=0; SF_SEARCH=0; SF_EP=0; SF_FILTER=0; SF_THEME=0; SF_NAV=0; SF_MYLIST=0; SF_PLATFORM=0; SF_DETAILS=0; SF_MATCHES=0; MONKEY_RC=0
 if [ "${SF_SHARD:-all}" = guide ] || [ "${SF_SHARD:-all}" = all ]; then
   run_flow maestro-sf-coldstart-junit.xml maestro/sf-cold-start.yaml; SF_COLD=$?
   run_flow maestro-sf-search-junit.xml maestro/sf-search-lupin.yaml; SF_SEARCH=$?
   run_flow maestro-sf-episodes-junit.xml maestro/sf-episodes.yaml; SF_EP=$?
+  # Filter sheet (items 12-14): icon-only entry, sort first, studios.
+  run_flow maestro-sf-filter-junit.xml maestro/sf-filter-sheet.yaml; SF_FILTER=$?
 fi
 if [ "${SF_SHARD:-all}" = ui ] || [ "${SF_SHARD:-all}" = all ]; then
   run_flow maestro-sf-theme-junit.xml maestro/sf-theme.yaml; SF_THEME=$?
@@ -92,7 +94,7 @@ if ! grep -q "Events injected: 2000" monkey.log; then echo "::error::Monkey inje
 if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1; fi
 fi
 
-echo "sf cold=$SF_COLD search=$SF_SEARCH episodes=$SF_EP theme=$SF_THEME nav=$SF_NAV mylist=$SF_MYLIST platform=$SF_PLATFORM details=$SF_DETAILS matches=$SF_MATCHES monkey=$MONKEY_RC" | tee -a "$GITHUB_STEP_SUMMARY"
+echo "sf cold=$SF_COLD search=$SF_SEARCH episodes=$SF_EP filter=$SF_FILTER theme=$SF_THEME nav=$SF_NAV mylist=$SF_MYLIST platform=$SF_PLATFORM details=$SF_DETAILS matches=$SF_MATCHES monkey=$MONKEY_RC" | tee -a "$GITHUB_STEP_SUMMARY"
 
 # Maestro writes its per-step screenshots under ~/.maestro/tests/; copy
 # them into the workspace so upload-artifact can pick them up (it does
@@ -100,4 +102,4 @@ echo "sf cold=$SF_COLD search=$SF_SEARCH episodes=$SF_EP theme=$SF_THEME nav=$SF
 # are uploaded even when the gate is RED.
 cp -r ~/.maestro/tests ./maestro-tests 2>/dev/null || true
 
-[ "$SF_COLD" -eq 0 ] && [ "$SF_SEARCH" -eq 0 ] && [ "$SF_EP" -eq 0 ] && [ "$SF_THEME" -eq 0 ] && [ "$SF_NAV" -eq 0 ] && [ "$SF_MYLIST" -eq 0 ] && [ "$SF_PLATFORM" -eq 0 ] && [ "$SF_DETAILS" -eq 0 ] && [ "$SF_MATCHES" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ]
+[ "$SF_COLD" -eq 0 ] && [ "$SF_SEARCH" -eq 0 ] && [ "$SF_EP" -eq 0 ] && [ "$SF_FILTER" -eq 0 ] && [ "$SF_THEME" -eq 0 ] && [ "$SF_NAV" -eq 0 ] && [ "$SF_MYLIST" -eq 0 ] && [ "$SF_PLATFORM" -eq 0 ] && [ "$SF_DETAILS" -eq 0 ] && [ "$SF_MATCHES" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ]

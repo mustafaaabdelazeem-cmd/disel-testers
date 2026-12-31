@@ -4,6 +4,7 @@
 # results_public.pem before upload, because logs of a public repo are public.
 # Decrypt on your machine with: bash scripts/collect.sh <run id>
 name: Agent testers
+run-name: Agent testers ${{ inputs.app_id }} ${{ inputs.map }}
 
 on:
   workflow_dispatch:

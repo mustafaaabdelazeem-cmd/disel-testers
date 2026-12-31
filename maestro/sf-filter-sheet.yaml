@@ -1,0 +1,59 @@
+# Filter sheet (items 12-14): icon-only entry, sort first, studios.
+# Labels verified in Views.kt showCatalogFilter. SF twin of filter-sheet.yaml.
+appId: com.disel.streamfinder
+name: SF filter sheet — icon entry, sort first, studios
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "المنصات"
+    timeout: 120000
+# Item 13: entry is ICON ONLY; Maestro matches its contentDescription.
+- tapOn: "تصفية"
+- extendedWaitUntil:
+    visible: "الترتيب"
+    timeout: 30000
+- assertVisible: "تصفية"
+- assertVisible: "الافتراضي"
+- assertVisible: "الأحدث"
+- assertVisible: "الأعلى تقييماً"
+- assertVisible: "التصنيف"
+- assertVisible: "المنصات"
+- assertVisible: "إعادة تعيين"
+- assertVisible: "إغلاق"
+- takeScreenshot: filter-sheet-top
+# Studios is the 4th section, below the fold: scroll the sheet.
+# Maestro cannot assert vertical order; sort-first is proven by the
+# filter-sheet-top screenshot (sort chips visible pre-scroll) plus
+# studios needing this scroll.
+- scrollUntilVisible:
+    element:
+      text: "الاستوديوهات"
+    direction: DOWN
+    timeout: 30000
+- assertVisible: "الاستوديوهات"
+- takeScreenshot: filter-sheet-studios
+# Pick a sort, count must recompute, results grid must open.
+- scrollUntilVisible:
+    element:
+      text: "الأحدث"
+    direction: UP
+    timeout: 30000
+- tapOn: "الأحدث"
+- extendedWaitUntil:
+    visible: "عرض النتائج \\([0-9,]+ عمل\\)"
+    timeout: 60000
+- tapOn: "عرض النتائج \\([0-9,]+ عمل\\)"
+- extendedWaitUntil:
+    visible: "نتائج التصفية"
+    timeout: 30000
+- takeScreenshot: filter-results
+- back
