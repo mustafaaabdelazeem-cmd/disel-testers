@@ -38,13 +38,23 @@ name: My List — hero add, presence, Wednesday add/remove
     visible: "تخطّي"
     timeout: 30000
 - tapOn: "تخطّي"
+# «رائج الآن» sits below the fold now (platforms + studios rows above
+# it); «المنصات» is the visible Home-rendered marker, and the hero
+# must stay at the top for the add below, so no scroll here. The
+# trending header is scrolled into view after the My List visit.
 - extendedWaitUntil:
-    visible: "رائج الآن"
+    visible: "المنصات"
     timeout: 120000
-# Hero add: the «+» button becomes a red «✓».
+# Hero add. The button flips «+» -> red «✓», but that visual state is
+# NOT hard-asserted: the hero auto-rotates every 9s, so the «✓» can
+# rotate away to the next title's «+» before Maestro's assert polls
+# (gate run 52961757039: tap landed, assert then waited 18s on a
+# rotated hero showing «+»). The deterministic state read is My List
+# persistence itself, asserted right below — if the tap did not add,
+# the empty-state assert fails.
+- assertVisible: "+"
 - tapOn:
     id: "btnMyListHero"
-- assertVisible: "✓"
 - takeScreenshot: mylist-hero-added
 # The item persisted into My List (empty state gone).
 - tapOn:
@@ -56,9 +66,15 @@ name: My List — hero add, presence, Wednesday add/remove
 - tapOn:
     id: "navHome"
 - extendedWaitUntil:
-    visible: "رائج الآن"
+    visible: "المنصات"
     timeout: 30000
 - takeScreenshot: mylist-hero-persist
+# Trending header presence, scrolled into view (below the fold now).
+- scrollUntilVisible:
+    element: "رائج الآن"
+    timeout: 60000
+    direction: DOWN
+    visibilityPercentage: 50
 # Deterministic round-trip with Wednesday (never a hero title): add.
 - tapOn:
     id: "topSearch"

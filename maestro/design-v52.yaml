@@ -33,9 +33,21 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     visible: "تخطّي"
     timeout: 30000
 - tapOn: "تخطّي"
+# Home now opens hero -> «المنصات» -> «الاستوديوهات» -> «رائج الآن»,
+# so the trending header sits below the fold (on the smaller design
+# emulator it is not even in the hierarchy at the top of Home; gate
+# run 52961751686 design+dzol both timed out here). «المنصات» is the
+# visible above-the-fold row that proves Home rendered; then scroll
+# the trending header itself into view so its presence is still
+# asserted, not assumed.
 - extendedWaitUntil:
-    visible: "رائج الآن"
+    visible: "المنصات"
     timeout: 120000
+- scrollUntilVisible:
+    element: "رائج الآن"
+    timeout: 60000
+    direction: DOWN
+    visibilityPercentage: 50
 # Bottom nav labels are visible now (thin-line icons + labels).
 - assertVisible: "الرئيسية"
 - assertVisible: "الريموت"
@@ -129,9 +141,14 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 - takeScreenshot: design-settings-language
 # Back to Home in light mode: screenshot, then scroll to the Top lists.
 - back
-- extendedWaitUntil:
-    visible: "رائج الآن"
-    timeout: 30000
+# «رائج الآن» is below the fold at the top of Home now (platforms +
+# studios rows sit above it) — scroll it into view instead of waiting
+# for it to be visible where it is not.
+- scrollUntilVisible:
+    element: "رائج الآن"
+    timeout: 60000
+    direction: DOWN
+    visibilityPercentage: 50
 - takeScreenshot: design-home-light
 # v52 edit C: sign-in button Arabic must be complete/joined. The
 # profile avatar embeds the Disel sign-in form when signed out.
@@ -150,9 +167,14 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 - assertVisible: "تسجيل الدخول بحساب جوجل"
 - takeScreenshot: design-signin-light
 - back
-- extendedWaitUntil:
-    visible: "رائج الآن"
-    timeout: 30000
+# «رائج الآن» is below the fold at the top of Home now (platforms +
+# studios rows sit above it) — scroll it into view instead of waiting
+# for it to be visible where it is not.
+- scrollUntilVisible:
+    element: "رائج الآن"
+    timeout: 60000
+    direction: DOWN
+    visibilityPercentage: 50
 - scrollUntilVisible:
     element: "IMDb Top 50 — أفلام"
     timeout: 30000

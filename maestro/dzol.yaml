@@ -28,9 +28,21 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
     visible: "تخطّي"
     timeout: 30000
 - tapOn: "تخطّي"
+# Home now opens hero -> «المنصات» -> «الاستوديوهات» -> «رائج الآن»,
+# so the trending header sits below the fold (on the smaller design
+# emulator it is not even in the hierarchy at the top of Home; gate
+# run 52961751686 design+dzol both timed out here). «المنصات» is the
+# visible above-the-fold row that proves Home rendered; then scroll
+# the trending header itself into view so its presence is still
+# asserted, not assumed.
 - extendedWaitUntil:
-    visible: "رائج الآن"
+    visible: "المنصات"
     timeout: 120000
+- scrollUntilVisible:
+    element: "رائج الآن"
+    timeout: 60000
+    direction: DOWN
+    visibilityPercentage: 50
 # The floating Dzol button (contentDescription "دزول") opens the chat.
 - tapOn: "دزول"
 - extendedWaitUntil:
@@ -78,9 +90,14 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
 - assertVisible: "دزول"
 # Back dismisses the dialog; back on Home.
 - back
-- extendedWaitUntil:
-    visible: "رائج الآن"
-    timeout: 30000
+# «رائج الآن» is below the fold at the top of Home now (platforms +
+# studios rows sit above it) — scroll it into view instead of waiting
+# for it to be visible where it is not.
+- scrollUntilVisible:
+    element: "رائج الآن"
+    timeout: 60000
+    direction: DOWN
+    visibilityPercentage: 50
 # v66 session persistence: reopening Dzol resumes the SAME chat —
 # the quick-pick reply must still be there, no fresh greeting reset.
 - tapOn: "دزول"
@@ -100,6 +117,11 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
     direction: DOWN
 - assertNotVisible: ".*اختياري ليك الليلة.*"
 - back
-- extendedWaitUntil:
-    visible: "رائج الآن"
-    timeout: 30000
+# «رائج الآن» is below the fold at the top of Home now (platforms +
+# studios rows sit above it) — scroll it into view instead of waiting
+# for it to be visible where it is not.
+- scrollUntilVisible:
+    element: "رائج الآن"
+    timeout: 60000
+    direction: DOWN
+    visibilityPercentage: 50
