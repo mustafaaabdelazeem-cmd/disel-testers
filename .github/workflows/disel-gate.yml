@@ -59,12 +59,13 @@ jobs:
           # which keeps pixel_7. RAM 6144M (4096M died mid-scroll,
           # runs 52966594488/52970465863) and the ATD image like the
           # StreamFinder shards, which stay up through scrolls +
-          # Monkey — google_apis design emulator died mid-Home-scroll
-          # in 4 of 5 runs (latest 52978936461 at the IMDb scroll).
+          # Monkey — but ATD has no ARM translation and the Disel
+          # APK is arm64-only (INSTALL_FAILED_NO_MATCHING_ABIS, run
+          # 52980526819), so design stays google_apis.
           - part: design
             profile: pixel_3a
             ram: 6144M
-            target: google_atd
+            target: google_apis
           - part: iptv
             profile: pixel_7
             ram: 6144M
