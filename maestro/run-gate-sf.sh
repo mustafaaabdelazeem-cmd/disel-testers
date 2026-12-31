@@ -83,7 +83,18 @@ case "${SF_SHARD:-all}" in guide|ui|monkey|all) ;; *) echo "::error::unknown SF_
 # required, event mix pinned in-app (percentages sum to 100).
 if [ "${SF_SHARD:-all}" = monkey ] || [ "${SF_SHARD:-all}" = all ]; then
 dismiss_anr_dialogs
-timeout 1500 adb shell monkey -p com.disel.streamfinder -s 20261230 --throttle 500 \
+# Seed varies per run day (was fixed 20261230 forever = same event stream
+# every gate, hunt 2026-12-31): date-derived so a red run is reproducible
+# same-day, MONKEY_SEED env overrides for an exact replay. Printed below
+# and in monkey.log's own header.
+MONKEY_SEED="${MONKEY_SEED:-$(date +%Y%m%d)}"
+echo "Monkey seed: $MONKEY_SEED"
+# Clear logcat so the post-Monkey FATAL check sees only the Monkey window
+# (Maestro already captured per-flow device-logcat.txt for the flows).
+# Snapshot flow-window fatals first so clearing loses no evidence.
+timeout 60 adb logcat -d 2>/dev/null | grep -A 30 "FATAL EXCEPTION" > flow-failure-logcat.txt || true
+timeout 60 adb logcat -c >/dev/null 2>&1 || true
+timeout 1500 adb shell monkey -p com.disel.streamfinder -s "$MONKEY_SEED" --throttle 500 \
   --pct-touch 55 --pct-motion 20 --pct-nav 10 --pct-majornav 5 --pct-anyevent 10 \
   --pct-syskeys 0 --pct-appswitch 0 --pct-trackball 0 --pct-pinchzoom 0 \
   --pct-rotation 0 --pct-flip 0 -v 2000 > monkey.log 2>&1
@@ -91,6 +102,13 @@ MONKEY_CMD_RC=$?
 MONKEY_RC=0
 if [ "$MONKEY_CMD_RC" -ne 0 ]; then echo "::error::Monkey did not complete (exit $MONKEY_CMD_RC; 124 = timeout kill) — partial stress is not a pass (see monkey.log)"; MONKEY_RC=1; fi
 if ! grep -q "Events injected: 2000" monkey.log; then echo "::error::Monkey injected fewer than 2000 events — coverage incomplete (see monkey.log)"; MONKEY_RC=1; fi
+# logcat FATAL check (hunt 2026-12-31): Monkey's own // CRASH line misses
+# crashes in a process Monkey does not watch / after its last event. Any
+# FATAL EXCEPTION for OUR package in the Monkey window fails the gate;
+# other processes' fatals are recorded but do not fail it.
+timeout 60 adb logcat -d -b crash > logcat-crash.txt 2>/dev/null || true
+timeout 60 adb logcat -d 2>/dev/null | grep -A 30 "FATAL EXCEPTION" > logcat-fatal.txt || true
+if grep -q "Process: com.disel.streamfinder" logcat-fatal.txt logcat-crash.txt 2>/dev/null; then echo "::error::logcat FATAL EXCEPTION for com.disel.streamfinder during Monkey (see logcat-fatal.txt / logcat-crash.txt)"; MONKEY_RC=1; fi
 if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1; fi
 fi
 

@@ -448,7 +448,18 @@ dismiss_anr_dialogs
 # motion/dpad/back/anyevent; no syskeys/appswitch/trackball/pinch/
 # rotation/flip — those leave the app or wedge the launcher and were
 # pure noise). Percentages must sum to 100.
-timeout 1800 adb shell monkey -p com.disel.launcher -s 20261230 --throttle 600 \
+# Seed varies per run day (was fixed 20261230 forever = same event stream
+# every gate, hunt 2026-12-31): date-derived so a red run is reproducible
+# same-day, MONKEY_SEED env overrides for an exact replay. Printed below
+# and in monkey.log's own header.
+MONKEY_SEED="${MONKEY_SEED:-$(date +%Y%m%d)}"
+echo "Monkey seed: $MONKEY_SEED"
+# Clear logcat so the post-Monkey FATAL check sees only the Monkey window
+# (Maestro already captured per-flow device-logcat.txt for the flows).
+# Snapshot flow-window fatals first so clearing loses no evidence.
+timeout 60 adb logcat -d 2>/dev/null | grep -A 30 "FATAL EXCEPTION" > flow-failure-logcat.txt || true
+timeout 60 adb logcat -c >/dev/null 2>&1 || true
+timeout 1800 adb shell monkey -p com.disel.launcher -s "$MONKEY_SEED" --throttle 600 \
   --pct-touch 55 --pct-motion 20 --pct-nav 10 --pct-majornav 5 --pct-anyevent 10 \
   --pct-syskeys 0 --pct-appswitch 0 --pct-trackball 0 --pct-pinchzoom 0 \
   --pct-rotation 0 --pct-flip 0 -v 2000 > monkey.log 2>&1
@@ -460,6 +471,13 @@ fi
 if ! grep -q "Events injected: 2000" monkey.log; then
   echo "::error::Monkey injected fewer than 2000 events — coverage incomplete (see monkey.log)"; MONKEY_RC=1
 fi
+# logcat FATAL check (hunt 2026-12-31): Monkey's own // CRASH line misses
+# crashes in a process Monkey does not watch / after its last event. Any
+# FATAL EXCEPTION for OUR package in the Monkey window fails the gate;
+# other processes' fatals are recorded but do not fail it.
+timeout 60 adb logcat -d -b crash > logcat-crash.txt 2>/dev/null || true
+timeout 60 adb logcat -d 2>/dev/null | grep -A 30 "FATAL EXCEPTION" > logcat-fatal.txt || true
+if grep -q "Process: com.disel.launcher" logcat-fatal.txt logcat-crash.txt 2>/dev/null; then echo "::error::logcat FATAL EXCEPTION for com.disel.launcher during Monkey (see logcat-fatal.txt / logcat-crash.txt)"; MONKEY_RC=1; fi
 if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then
   echo "::error::Monkey found a crash/ANR (see monkey.log)"; MONKEY_RC=1
   # v47 (gate run 48667330468): Monkey's own "anr traces" section
@@ -494,7 +512,7 @@ echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUID
 # FATAL/AndroidRuntime lines for the Disel package so the next such
 # failure names a crash or exonerates the app. Guarded — never fails
 # the gate itself.
-timeout 60 adb logcat -d 2>/dev/null | grep -a "FATAL\|AndroidRuntime" | grep -a "com.disel" | tail -40 > flow-failure-logcat.txt 2>/dev/null || true
+timeout 60 adb logcat -d 2>/dev/null | grep -a "FATAL\|AndroidRuntime" | grep -a "com.disel" | tail -40 >> flow-failure-logcat.txt 2>/dev/null || true
 
 # Maestro writes its per-step screenshots under ~/.maestro/tests/; copy
 # them into the workspace so upload-artifact can pick them up (it does

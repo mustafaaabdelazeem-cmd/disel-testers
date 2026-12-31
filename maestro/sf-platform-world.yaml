@@ -40,7 +40,18 @@ name: Platform world — Netflix world opens from My Apps
     element: "تطبيقاتي"
     timeout: 120000
     direction: DOWN
-- tapOn: "Netflix"
+    centerElement: true
+# RELATIVE selector (run 53037759857): a bare tapOn "Netflix" matched the
+# 52x52 platform-logo badge on a poster card ABOVE «تطبيقاتي» (tap at
+# 862,836 while the header sat at y1750) and opened that title's details
+# (Interstellar) instead of the Netflix world — «حصريات Netflix» then
+# timed out on a correct app. Anchor the tap below the «تطبيقاتي» header
+# so only the My Apps tile can match; centerElement keeps the tile row
+# on screen under the header.
+- tapOn:
+    text: "Netflix"
+    below:
+      text: "تطبيقاتي"
 - extendedWaitUntil:
     visible: "حصريات Netflix"
     timeout: 30000

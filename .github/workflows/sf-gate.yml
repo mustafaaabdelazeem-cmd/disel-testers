@@ -102,6 +102,9 @@ jobs:
           path: |
             maestro-*.xml
             monkey.log
+            logcat-fatal.txt
+            logcat-crash.txt
+            flow-failure-logcat.txt
           if-no-files-found: warn
           retention-days: 14
 

@@ -169,6 +169,8 @@ jobs:
             maestro-*.xml
             window_dump_*.xml
             monkey.log
+            logcat-fatal.txt
+            logcat-crash.txt
             anr-traces.txt
             anr-meminfo.txt
             anr-logcat.txt
