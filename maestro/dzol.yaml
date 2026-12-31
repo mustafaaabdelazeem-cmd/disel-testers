@@ -48,7 +48,7 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
 # separate tapOn commands can also miss the 4s window, so double-tap.
 # The wait is on the chat header, not "دزول" (the FAB itself would
 # satisfy that even when the chat never opened).
-- doubleTapOn: "دزول"
+- doubleTapOn: "دزول.*"
 - extendedWaitUntil:
     visible: "محادثة جديدة"
     timeout: 15000
@@ -90,7 +90,7 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
 - assertVisible: "إرسال"
 - takeScreenshot: dzol-keyboard
 - back
-- assertVisible: "دزول"
+- assertVisible: "دزول.*"
 # Back dismisses the dialog; back on Home.
 - back
 - extendedWaitUntil:
@@ -100,7 +100,7 @@ name: Dzol v52 — open chat, greeting + chips, tonight's pick
 # the quick-pick reply must still be there, no fresh greeting reset.
 # Reopen: he is peeking again after the dialog closed, so the same
 # pop-then-open double tap.
-- doubleTapOn: "دزول"
+- doubleTapOn: "دزول.*"
 - extendedWaitUntil:
     visible: "محادثة جديدة"
     timeout: 15000
