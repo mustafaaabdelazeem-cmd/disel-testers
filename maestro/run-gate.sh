@@ -61,8 +61,8 @@ fi
 # A typo'd GATE_PART used to run NO flows and still exit 0 (every RC
 # initialises to 0) — a false green. Fail fast on anything unknown.
 case "${GATE_PART:-all}" in
-  all|guide|design|iptv) ;;
-  *) echo "::error::unknown GATE_PART '${GATE_PART}' (want all|guide|design|iptv)"; exit 1 ;;
+  all|guide|design|designb|dzol|iptv) ;;
+  *) echo "::error::unknown GATE_PART '${GATE_PART}' (want all|guide|design|designb|dzol|iptv)"; exit 1 ;;
 esac
 
 # Gate split (2026-12-29): the emulator kept dying mid-design-flow
@@ -73,7 +73,7 @@ esac
 # emulator lives half as long. Default "all" keeps the old behaviour.
 GATE_PART="${GATE_PART:-all}"
 GUIDE_COLD=0; GUIDE_SEARCH=0; GUIDE_EP=0; GUIDE_THEME=0; GUIDE_NAV=0
-DESIGN_RC=0; DZOL_RC=0; MATCHES_RC=0; IPTV_RC=0; HORROR_RC=0; REST_FOLDER=0
+DESIGN_RC=0; DESIGNB_RC=0; DZOL_RC=0; MATCHES_RC=0; IPTV_RC=0; HORROR_RC=0; REST_FOLDER=0
 REST_CW=0; GRID_RC=0; MONKEY_RC=0; IPTV_WATCH_RC=0
 echo "gate part: $GATE_PART"
 
@@ -97,13 +97,18 @@ if [ "$GATE_PART" = "all" ] || [ "$GATE_PART" = "design" ]; then
 # comments section on the details page — see design-v52.yaml.
 # Runs before the IPTV login so the IPTV flows still get a clean
 # session; ends back on Dark (the app default).
-run_flow maestro-design-junit.xml maestro/design-v52.yaml; DESIGN_RC=$?
-
-# v49 Dzol bot (Stage 1, local only): floating button -> chat opens with
-# greeting + chips -> tonight's pick by typing "الليلة" -> Dzol answers.
-# Guide flow, no IPTV needed; runs before the IPTV login like design.
+run_flow maestro-design-junit.xml maestro/design-a.yaml; DESIGN_RC=$?
+fi
+# Design split (2026-12-31): the single long design flow + dzol on
+# one emulator kept dying mid-Home-scroll (device offline in most
+# attempts); each half gets a fresh emulator like guide/iptv.
+if [ "$GATE_PART" = "all" ] || [ "$GATE_PART" = "designb" ]; then
+run_flow maestro-designb-junit.xml maestro/design-b.yaml; DESIGNB_RC=$?
+fi
+if [ "$GATE_PART" = "all" ] || [ "$GATE_PART" = "dzol" ]; then
+# Dzol bot: peeking FAB double-tap -> chat opens with greeting +
+# chips -> tonight's pick -> Dzol answers. No IPTV needed.
 run_flow maestro-dzol-junit.xml maestro/dzol.yaml; DZOL_RC=$?
-
 fi
 if [ "$GATE_PART" = "all" ] || [ "$GATE_PART" = "iptv" ]; then
 # IPTV login + fetch launch (v43 P0: the flow only LAUNCHES the fetch —
@@ -478,7 +483,7 @@ if grep -qE "// CRASH|// NOT RESPONDING" monkey.log; then
 fi
 
 fi
-echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV matches=$MATCHES_RC design=$DESIGN_RC dzol=$DZOL_RC iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC watch=$IPTV_WATCH_RC" | tee -a "$GITHUB_STEP_SUMMARY"
+echo "guide cold=$GUIDE_COLD search=$GUIDE_SEARCH episodes=$GUIDE_EP theme=$GUIDE_THEME nav=$GUIDE_NAV matches=$MATCHES_RC design=$DESIGN_RC designb=$DESIGNB_RC dzol=$DZOL_RC iptv=$IPTV_RC horror=$HORROR_RC folder=$REST_FOLDER cw=$REST_CW grid=$GRID_RC monkey=$MONKEY_RC watch=$IPTV_WATCH_RC" | tee -a "$GITHUB_STEP_SUMMARY"
 
 # v47 (gate run 48682307307): two flows failed on a launchApp that
 # never brought the app forward (failure screenshots showed the Android
@@ -495,4 +500,4 @@ timeout 60 adb logcat -d 2>/dev/null | grep -a "FATAL\|AndroidRuntime" | grep -a
 # are uploaded even when the gate is RED.
 cp -r ~/.maestro/tests ./maestro-tests 2>/dev/null || true
 
-[ "$GUIDE_COLD" -eq 0 ] && [ "$GUIDE_SEARCH" -eq 0 ] && [ "$GUIDE_EP" -eq 0 ] && [ "$GUIDE_THEME" -eq 0 ] && [ "$GUIDE_NAV" -eq 0 ] && [ "$MATCHES_RC" -eq 0 ] && [ "$DESIGN_RC" -eq 0 ] && [ "$DZOL_RC" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_FOLDER" -eq 0 ] && [ "$REST_CW" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ] && [ "$IPTV_WATCH_RC" -eq 0 ]
+[ "$GUIDE_COLD" -eq 0 ] && [ "$GUIDE_SEARCH" -eq 0 ] && [ "$GUIDE_EP" -eq 0 ] && [ "$GUIDE_THEME" -eq 0 ] && [ "$GUIDE_NAV" -eq 0 ] && [ "$MATCHES_RC" -eq 0 ] && [ "$DESIGN_RC" -eq 0 ] && [ "$DESIGNB_RC" -eq 0 ] && [ "$DZOL_RC" -eq 0 ] && [ "$IPTV_RC" -eq 0 ] && [ "$HORROR_RC" -eq 0 ] && [ "$REST_FOLDER" -eq 0 ] && [ "$REST_CW" -eq 0 ] && [ "$GRID_RC" -eq 0 ] && [ "$MONKEY_RC" -eq 0 ] && [ "$IPTV_WATCH_RC" -eq 0 ]

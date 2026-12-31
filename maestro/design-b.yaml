@@ -1,0 +1,176 @@
+# Design B — second half of the design pass (Top lists, extra rows,
+# Sections hub, identical Remote pad), split onto its own emulator:
+# the single long design flow kept dying mid-Home-scroll (device
+# offline in most attempts 2026-12-31) while shorter flows on the
+# same profile pass. Fresh install starts dark; set light first so
+# the Remote screenshots match the original flow.
+appId: com.disel.launcher
+name: Design B — fuller Home + Sections + identical Remote pad
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+- extendedWaitUntil:
+    visible: "المنصات"
+    timeout: 120000
+- tapOn:
+    id: "topSettings"
+- extendedWaitUntil:
+    visible: "الإعدادات"
+    timeout: 15000
+- tapOn: "المظهر"
+- tapOn: "فاتح"
+- assertVisible: "فاتح"
+- back
+- takeScreenshot: design-home-light
+# Home-return marker dropped: the next step taps the fixed header /
+# scrolls Home itself, which proves Home is back without an extra
+# scroll gesture on the fragile design emulator (see top comment).
+- scrollUntilVisible:
+    element: "IMDb Top 50 — أفلام"
+    timeout: 30000
+    direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
+- assertVisible: "IMDb Top 50 — أفلام"
+# v48 gate run 2: the poster meta line was clipped by the 210dp rows —
+# the Top-50 rank-1 card must show its English title underneath. Maestro
+# matches whole text, so the regex form (like the v47 «.*بحدّث.*» fix).
+# Run 3: the plain assert failed even though the meta renders — the
+# header scroll leaves the row's meta below the fold (behind the nav
+# pill), so scroll the meta itself into view first.
+- scrollUntilVisible:
+    element: ".*Interstellar.*"
+    timeout: 30000
+    direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
+# v49 rating chip: the Top-50 poster cards carry the pill chip on the
+# poster itself ("★ 8.6 • 86%" — score + percentage), not just the ★
+# in the meta line below.
+- assertVisible: "★ .* • .*%"
+- takeScreenshot: design-home-top-lists
+# v52 edit I: Home is fuller — two more real title rows after the
+# genre Top rows. Scroll each header into view (they are below the
+# Top lists + seven genre rows).
+- scrollUntilVisible:
+    element: "أفضل رعب"
+    timeout: 60000
+    direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
+- assertVisible: "أفضل رعب"
+- scrollUntilVisible:
+    element: "أفضل مغامرات"
+    timeout: 60000
+    direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
+- assertVisible: "أفضل مغامرات"
+- takeScreenshot: design-home-extra-rows
+# Sections hub: the Connect-TV card + 6-icon grid ONLY. v50 edit #6:
+# «قد يعجبك» is Home content — it must NOT be in the hub. The old top
+# chrome («اشتراكاتي» button) is gone from the hub too.
+- tapOn:
+    id: "navApps"
+- extendedWaitUntil:
+    visible: "اربط موبايلك بالتلفزيون"
+    timeout: 15000
+- assertVisible: "اربط موبايلك بالتلفزيون"
+- scrollUntilVisible:
+    element: "حسب النوع"
+    timeout: 30000
+    direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
+- assertVisible: "حسب النوع"
+- assertNotVisible: "قد يعجبك"
+- assertNotVisible: "اشتراكاتي"
+- takeScreenshot: design-sections
+# v50 edits #5 + #7: genres live INSIDE «حسب النوع» (no standalone
+# «الأنواع» page); the sub-page opens with the الكل / أفلام / تلفاز
+# filter bar on top, same pill style as Home/منصاتي.
+- tapOn: "حسب النوع"
+- extendedWaitUntil:
+    visible: "الكل"
+    timeout: 15000
+- assertVisible: "الكل"
+- assertVisible: "أفلام"
+- assertVisible: "تلفاز"
+- takeScreenshot: design-genres
+# In-page back returns to the hub (system back exits the tab — the
+# sub-page is the same fragment, no back-stack entry).
+- tapOn: ".*رجوع.*"
+- extendedWaitUntil:
+    visible: "اربط موبايلك بالتلفزيون"
+    timeout: 15000
+# v52 edit F: Sections Disel Remote opens the SAME real approved pad
+# as the bottom bar (not the old toast-only RemoteFragment). Setup is
+# behind «ربط الشاشة»; no pairing-code field before a TV code.
+- scrollUntilVisible:
+    element: "Disel Remote"
+    timeout: 30000
+    direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
+- tapOn: "Disel Remote"
+- extendedWaitUntil:
+    visible: "ربط الشاشة"
+    timeout: 15000
+- assertVisible: "ربط الشاشة"
+- assertVisible: ".*لسه متوصلتش بشاشة.*"
+- assertNotVisible: "مؤشر"
+- assertVisible: "بتصفّح"
+- assertVisible: "بتفرّج"
+- assertNotVisible: "كود الـ 6 حروف من الشاشة"
+- takeScreenshot: design-remote-sections-pad
+- back
+- extendedWaitUntil:
+    visible: "اربط موبايلك بالتلفزيون"
+    timeout: 15000
+# Bottom-bar Remote, still in light mode: identical pad first, setup
+# hidden behind «ربط الشاشة», code row hidden (no TV code yet).
+- tapOn:
+    id: "navRemote"
+- extendedWaitUntil:
+    visible: "ربط الشاشة"
+    timeout: 15000
+- assertVisible: "ربط الشاشة"
+- assertVisible: ".*لسه متوصلتش بشاشة.*"
+- assertNotVisible: "مؤشر"
+- assertVisible: "بتصفّح"
+- assertVisible: "بتفرّج"
+- assertNotVisible: "نوع الشاشة"
+- assertNotVisible: "كود الـ 6 حروف من الشاشة"
+- takeScreenshot: design-remote-bottom-pad
+# Back to the app, back to dark (one tap from light), back Home.
+- back
+- tapOn:
+    id: "navHome"
+# v93 gate fix (design failed v91+v92 at this scroll, step 105):
+# Home is much taller since show-all (v91) and the scroll back up
+# from the extra rows to «رائج الآن» does not finish in 30s on the
+# emulator (failure screenshots: still at «قد يعجبك»/trending row).
+# Same budget as the final step below: 90s, speed 80, 30% visible.
+- tapOn:
+    id: "topSettings"
+- extendedWaitUntil:
+    visible: "الإعدادات"
+    timeout: 15000
+- tapOn: "المظهر"
+- tapOn: "داكن"
+- assertVisible: "داكن"
+- back
+# v88 gate fix (design failed v84/v85/v87, passed v86/v88 — always this
+# final step 105): «رائج الآن» WAS in the failure hierarchy, partly
+# covered by the hero/sticky filter bar at the very top, so the default
+# full-visibility scroll check could never pass and there is no more
+# UP to scroll. 30% visibility still proves Home is back on top.
+- assertVisible: "الرئيسية"

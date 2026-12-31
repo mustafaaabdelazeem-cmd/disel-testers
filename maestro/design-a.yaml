@@ -1,0 +1,182 @@
+# Disel gate — Layer 1 (Maestro). v52: everything design-v50 checks,
+# PLUS Mostafa's v51 device-test edits: complete Arabic sign-in button
+# labels, two more Home rows (horror + adventure), and the SAME
+# approved functional Remote pad from Sections and the bottom bar
+# (setup/pairing behind «ربط الشاشة», code field hidden until the TV
+# shows a code). IPTV light tabs/home icon and Dzol keyboard geometry
+# are screenshot-reviewed in theme-light/dzol flows.
+# Screenshots are reviewed by Muse against the approved preview pages;
+# the asserts pin the labels the design items changed. Ends back on
+# Dark (the app default) and Home.
+# TUNING: same onboarding preamble as the other guide flows (fresh
+# install -> «حفظ والبدء» -> «تخطّي» -> Home «رائج الآن»); the search
+# box hint is dynamic, so tap it by id (etSearch) and type; «لوبين»
+# sits below «Political Lupin» in results, so scroll until visible.
+# Settings opens from the top-bar gear (topSettings); «المظهر» is a
+# row now — each tap cycles system -> light -> dark (fresh install
+# starts dark, so two taps reach light, one more returns to dark).
+# The Sections hub opens from the bottom nav (navApps); its top card
+# reads «اربط موبايلك بالتلفزيون». The Remote screen opens from the
+# bottom nav (navRemote); it is the merged RemoteActivity. Splash is
+# NOT covered here (timing-racy on a cold start) — it is a device-check
+# item in the findings report.
+appId: com.disel.launcher
+name: Design A — details, settings, sign-in labels
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "حفظ والبدء"
+    timeout: 120000
+- tapOn: "حفظ والبدء"
+- extendedWaitUntil:
+    visible: "تخطّي"
+    timeout: 30000
+- tapOn: "تخطّي"
+# Home now opens hero -> «المنصات» -> «الاستوديوهات» -> «رائج الآن»,
+# so the trending header sits below the fold (on the smaller design
+# emulator it is not even in the hierarchy at the top of Home; gate
+# run 52961751686 design+dzol both timed out here). «المنصات» is the
+# visible above-the-fold row that proves Home rendered. No scroll
+# to the trending header here: «رائج الآن» is asserted later in this
+# flow by the scroll-UP steps from the extra rows, and every extra
+# Home scroll is a chance for the small design emulator to die
+# mid-gesture (device offline in runs 52966594488 and 52970465863,
+# both on these added scrolls; the flow passed end to end in
+# 52968686668).
+- extendedWaitUntil:
+    visible: "المنصات"
+    timeout: 120000
+# Bottom nav labels are visible now (thin-line icons + labels).
+- assertVisible: "الرئيسية"
+- assertVisible: "الريموت"
+# Details page: search Lupin, open it, assert both brush buttons'
+# labels + the English title under the Arabic one.
+- tapOn:
+    id: "topSearch"
+- extendedWaitUntil:
+    visible:
+      id: "etSearch"
+    timeout: 30000
+- tapOn:
+    id: "etSearch"
+- inputText: "Lupin"
+# pixel_3a design emulator: keyboard covers the results list and the
+# scroll below then scrolls Home behind it (runs 52599777692 x2).
+- hideKeyboard
+- scrollUntilVisible:
+    element: "لوبين"
+    timeout: 30000
+    direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
+- tapOn: "لوبين"
+- extendedWaitUntil:
+    visible: "شاهد الآن"
+    timeout: 30000
+- assertVisible: "شاهد الآن"
+- assertVisible: "المقطع الدعائي"
+- assertVisible: "Lupin"
+- takeScreenshot: design-details
+# v49 comments: the «تقييمات وتعليقات» section renders on the details
+# page; signed out (fresh install) it shows the sign-in prompt, not
+# the comment box. The section loads comments async — the title and
+# the prompt are synchronous, so the assert does not wait on Firestore.
+- scrollUntilVisible:
+    element: "تقييمات وتعليقات"
+    timeout: 30000
+    direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
+- assertVisible: "تقييمات وتعليقات"
+# Run-1 fix (harness-only): the section title scrolls into view, but the
+# «تسجيل الدخول» button sits several rows below it (average + stars +
+# prompt) — below the fold. Scroll the button itself into view first
+# (same class as the v48 run-3 Interstellar-meta fix).
+- scrollUntilVisible:
+    element: "تسجيل الدخول"
+    timeout: 30000
+    direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
+- assertVisible: "تسجيل الدخول"
+- takeScreenshot: design-details-comments
+# Back to Home, then Settings: title + the first rows, then cycle
+# the المظهر row to light (two taps from dark) and screenshot.
+- back
+- tapOn:
+    id: "navHome"
+# v93 gate fix (design failed v91+v92 at this scroll, step 105):
+# Home is much taller since show-all (v91) and the scroll back up
+# from the extra rows to «رائج الآن» does not finish in 30s on the
+# emulator (failure screenshots: still at «قد يعجبك»/trending row).
+# Same budget as the final step below: 90s, speed 80, 30% visible.
+# After details, Home is back at the TOP (hero -> platforms ->
+# studios, trending below the fold), so this scroll is DOWN — the
+# old UP direction only worked when an earlier scroll had already
+# parked Home at the trending row (run 52972658102: 90s scrolling up
+# at the top, header never found). Slow speed here on purpose:
+# speed 80 flung Home to the bottom sections and jumped clean
+# over the small header between hierarchy checks (run
+# 52982427180 failure hierarchy: Ramadan/prayer rows).
+- scrollUntilVisible:
+    element: "رائج الآن"
+    timeout: 60000
+    direction: DOWN
+    visibilityPercentage: 50
+    speed: 40
+- tapOn:
+    id: "topSettings"
+- extendedWaitUntil:
+    visible: "الإعدادات"
+    timeout: 15000
+- assertVisible: "الإعدادات"
+- assertVisible: "اشتراكاتي"
+- assertVisible: "قائمتي"
+- assertVisible: "المظهر"
+- assertVisible: "تعديل الاشتراكات"
+- takeScreenshot: design-settings
+- tapOn: "المظهر"
+- tapOn: "فاتح"
+- assertVisible: "فاتح"
+- takeScreenshot: design-settings-light
+# v50 edit #1: the LANGUAGE row expands to «العربية» / ENGLISH pills;
+# the «العربية» label must render (it was white text on the white
+# pill — invisible on Mostafa's device). Expand only — do NOT tap a
+# pill (that would switch the UI language and break the Arabic
+# asserts below). Colour is judged from the screenshot.
+- scrollUntilVisible:
+    element: "اللغة"
+    timeout: 30000
+    direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
+- tapOn: "اللغة"
+- assertVisible: "العربية"
+- takeScreenshot: design-settings-language
+# Back to Home in light mode: screenshot, then scroll to the Top lists.
+- back
+# Home-return marker dropped: the next step taps the fixed header /
+# scrolls Home itself, which proves Home is back without an extra
+# scroll gesture on the fragile design emulator (see top comment).
+- takeScreenshot: design-home-light
+# v52 edit C: sign-in button Arabic must be complete/joined. The
+# profile avatar embeds the Disel sign-in form when signed out.
+- tapOn:
+    id: "headerAvatar"
+- extendedWaitUntil:
+    visible: "متابعة بالإيميل"
+    timeout: 15000
+- assertVisible: "متابعة بالإيميل"
+# Smaller design-part emulator (pixel_3a): the Google button can sit
+# below the fold — scroll it into view before asserting.
+- scrollUntilVisible:
+    element: "تسجيل الدخول بحساب جوجل"
+    timeout: 30000
+    direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
+- assertVisible: "تسجيل الدخول بحساب جوجل"
+- takeScreenshot: design-signin-light
+- back
+- assertVisible: "الرئيسية"

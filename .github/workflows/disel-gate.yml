@@ -71,6 +71,14 @@ jobs:
             profile: pixel_7
             ram: 6144M
             target: google_apis
+          - part: designb
+            profile: pixel_7
+            ram: 6144M
+            target: google_apis
+          - part: dzol
+            profile: pixel_7
+            ram: 6144M
+            target: google_apis
           - part: iptv
             profile: pixel_7
             ram: 6144M
