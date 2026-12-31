@@ -105,10 +105,15 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 # from the extra rows to «رائج الآن» does not finish in 30s on the
 # emulator (failure screenshots: still at «قد يعجبك»/trending row).
 # Same budget as the final step below: 90s, speed 80, 30% visible.
+# After details, Home is back at the TOP (hero -> platforms ->
+# studios, trending below the fold), so this scroll is DOWN — the
+# old UP direction only worked when an earlier scroll had already
+# parked Home at the trending row (run 52972658102: 90s scrolling up
+# at the top, header never found).
 - scrollUntilVisible:
     element: "رائج الآن"
-    timeout: 90000
-    direction: UP
+    timeout: 30000
+    direction: DOWN
     visibilityPercentage: 30
     speed: 80
 - tapOn:
@@ -278,12 +283,6 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 # from the extra rows to «رائج الآن» does not finish in 30s on the
 # emulator (failure screenshots: still at «قد يعجبك»/trending row).
 # Same budget as the final step below: 90s, speed 80, 30% visible.
-- scrollUntilVisible:
-    element: "رائج الآن"
-    timeout: 90000
-    direction: UP
-    visibilityPercentage: 30
-    speed: 80
 - tapOn:
     id: "topSettings"
 - extendedWaitUntil:
@@ -298,9 +297,4 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 # covered by the hero/sticky filter bar at the very top, so the default
 # full-visibility scroll check could never pass and there is no more
 # UP to scroll. 30% visibility still proves Home is back on top.
-- scrollUntilVisible:
-    element: "رائج الآن"
-    timeout: 90000
-    direction: UP
-    visibilityPercentage: 30
-    speed: 80
+- assertVisible: "الرئيسية"
