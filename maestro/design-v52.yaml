@@ -115,13 +115,16 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
 # studios, trending below the fold), so this scroll is DOWN — the
 # old UP direction only worked when an earlier scroll had already
 # parked Home at the trending row (run 52972658102: 90s scrolling up
-# at the top, header never found).
+# at the top, header never found). Slow speed here on purpose:
+# speed 80 flung Home to the bottom sections and jumped clean
+# over the small header between hierarchy checks (run
+# 52982427180 failure hierarchy: Ramadan/prayer rows).
 - scrollUntilVisible:
     element: "رائج الآن"
-    timeout: 30000
+    timeout: 60000
     direction: DOWN
-    visibilityPercentage: 30
-    speed: 80
+    visibilityPercentage: 50
+    speed: 40
 - tapOn:
     id: "topSettings"
 - extendedWaitUntil:
