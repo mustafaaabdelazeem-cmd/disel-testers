@@ -52,20 +52,23 @@ jobs:
           - part: guide
             profile: pixel_7
             ram: 6144M
+            target: google_apis
           # Design dies scrolling Home to IMDb Top 50 at 1080x2400
-          # swiftshader (3 runs); smaller screen + less guest RAM
-          # cuts host rendering/memory pressure. Poster-count bounds
-          # live in the iptv part, which keeps pixel_7.
+          # swiftshader (3 runs); smaller screen cuts host rendering
+          # pressure. Poster-count bounds live in the iptv part,
+          # which keeps pixel_7. RAM 6144M (4096M died mid-scroll,
+          # runs 52966594488/52970465863) and the ATD image like the
+          # StreamFinder shards, which stay up through scrolls +
+          # Monkey — google_apis design emulator died mid-Home-scroll
+          # in 4 of 5 runs (latest 52978936461 at the IMDb scroll).
           - part: design
             profile: pixel_3a
-            # 4096M guest RAM kept dying mid-Home-scroll (device
-            # offline, runs 52966594488/52970465863); guide/iptv
-            # parts run 6144M on the bigger profile and stay up.
-            # Keep the small screen, give it the same RAM.
             ram: 6144M
+            target: google_atd
           - part: iptv
             profile: pixel_7
             ram: 6144M
+            target: google_apis
     runs-on: ubuntu-latest
     # v43 P0: 90 -> 150. The IPTV publish poll alone can run ~50 min
     # (panel throttling; trend ~40.5 min) on top of ~15 min of Monkey and
@@ -120,7 +123,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          target: ${{ matrix.target }}
           arch: x86_64
           profile: ${{ matrix.profile }}
           ram-size: ${{ matrix.ram }} # per-part, see matrix above

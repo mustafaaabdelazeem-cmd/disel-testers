@@ -68,6 +68,8 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     element: "لوبين"
     timeout: 30000
     direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
 - tapOn: "لوبين"
 - extendedWaitUntil:
     visible: "شاهد الآن"
@@ -84,6 +86,8 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     element: "تقييمات وتعليقات"
     timeout: 30000
     direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
 - assertVisible: "تقييمات وتعليقات"
 # Run-1 fix (harness-only): the section title scrolls into view, but the
 # «تسجيل الدخول» button sits several rows below it (average + stars +
@@ -93,6 +97,8 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     element: "تسجيل الدخول"
     timeout: 30000
     direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
 - assertVisible: "تسجيل الدخول"
 - takeScreenshot: design-details-comments
 # Back to Home, then Settings: title + the first rows, then cycle
@@ -140,6 +146,8 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     element: "اللغة"
     timeout: 30000
     direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
 - tapOn: "اللغة"
 - assertVisible: "العربية"
 - takeScreenshot: design-settings-language
@@ -163,6 +171,8 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     element: "تسجيل الدخول بحساب جوجل"
     timeout: 30000
     direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
 - assertVisible: "تسجيل الدخول بحساب جوجل"
 - takeScreenshot: design-signin-light
 - back
@@ -173,6 +183,8 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     element: "IMDb Top 50 — أفلام"
     timeout: 30000
     direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
 - assertVisible: "IMDb Top 50 — أفلام"
 # v48 gate run 2: the poster meta line was clipped by the 210dp rows —
 # the Top-50 rank-1 card must show its English title underneath. Maestro
@@ -184,6 +196,8 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     element: ".*Interstellar.*"
     timeout: 30000
     direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
 # v49 rating chip: the Top-50 poster cards carry the pill chip on the
 # poster itself ("★ 8.6 • 86%" — score + percentage), not just the ★
 # in the meta line below.
@@ -196,11 +210,15 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     element: "أفضل رعب"
     timeout: 60000
     direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
 - assertVisible: "أفضل رعب"
 - scrollUntilVisible:
     element: "أفضل مغامرات"
     timeout: 60000
     direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
 - assertVisible: "أفضل مغامرات"
 - takeScreenshot: design-home-extra-rows
 # Sections hub: the Connect-TV card + 6-icon grid ONLY. v50 edit #6:
@@ -216,6 +234,8 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     element: "حسب النوع"
     timeout: 30000
     direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
 - assertVisible: "حسب النوع"
 - assertNotVisible: "قد يعجبك"
 - assertNotVisible: "اشتراكاتي"
@@ -244,6 +264,8 @@ name: Design v52 — sign-in labels + fuller Home + identical Remote pad
     element: "Disel Remote"
     timeout: 30000
     direction: DOWN
+    visibilityPercentage: 30
+    speed: 80
 - tapOn: "Disel Remote"
 - extendedWaitUntil:
     visible: "ربط الشاشة"
