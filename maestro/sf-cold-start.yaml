@@ -20,8 +20,22 @@ name: Cold start — Home appears
     visible: "تخطّي"
     timeout: 30000
 - tapOn: "تخطّي"
+# Home opens hero -> «المنصات» -> «الاستوديوهات» -> «رائج الآن», so the
+# trending header is below the fold / outside the hierarchy at the top
+# of Home (SF gate 53073638380: all shards timed out waiting for it
+# there). «المنصات» is the visible above-the-fold row proving Home
+# rendered (same marker sf-theme/sf-mylist/sf-filter-sheet use).
 - extendedWaitUntil:
-    visible: "رائج الآن"
+    visible: "المنصات"
     timeout: 120000
+# Trending header presence still asserted, scrolled into view
+# (below the fold now; slow speed so the scroll cannot fling
+# past the small header between hierarchy checks).
+- scrollUntilVisible:
+    element: "رائج الآن"
+    timeout: 60000
+    direction: DOWN
+    visibilityPercentage: 50
+    speed: 40
 - assertVisible: "رائج الآن"
 - takeScreenshot: home

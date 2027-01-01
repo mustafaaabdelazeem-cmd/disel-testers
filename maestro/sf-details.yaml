@@ -38,8 +38,13 @@ name: Details page — trailer, watch section, description
     visible: "تخطّي"
     timeout: 30000
 - tapOn: "تخطّي"
+# Home opens hero -> «المنصات» -> «الاستوديوهات» -> «رائج الآن», so the
+# trending header is below the fold / outside the hierarchy at the top
+# of Home (SF gate 53073638380: all shards timed out waiting for it
+# there). «المنصات» is the visible above-the-fold row proving Home
+# rendered (same marker sf-theme/sf-mylist/sf-filter-sheet use).
 - extendedWaitUntil:
-    visible: "رائج الآن"
+    visible: "المنصات"
     timeout: 120000
 - tapOn:
     id: "topSearch"
