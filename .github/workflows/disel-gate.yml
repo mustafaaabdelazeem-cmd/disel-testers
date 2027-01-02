@@ -73,7 +73,15 @@ jobs:
             target: google_apis
           - part: designb
             profile: pixel_7
-            ram: 6144M
+            # 2027-01-02: emulator kept going offline mid-Home-scroll
+            # (light theme, scrolling to IMDb Top 50) at 6144M in
+            # 4 of the last 6 gate runs, then passed on re-run.
+            # Mostafa approved more emulator RAM for this part:
+            # 6144M -> 8192M (runner has 16 GB; other parts stay
+            # 6144M since they pass). Not a guarantee — if it still
+            # dies, next step is a one-shot auto-retry on
+            # device-offline, not more RAM.
+            ram: 8192M
             target: google_apis
           - part: dzol
             profile: pixel_7
